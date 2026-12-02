@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Brievenmaandag · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Wie schreef de meeste brieven?</h1>
+  <p class="muted">Afzenders van Brievenmaandag, zoals ze worden voorgelezen. Gehaald uit de automatische ondertitels: namen kunnen verhaspeld zijn, en afleveringen zonder ondertitels (vooral vóór 2015) ontbreken. {{ totaal|num }} brieven.</p></div></section>
+
+{% if naam %}
+<section class="panel">
+  <div class="head"><h2>Brieven van {{ naam }}</h2><a class="small" href="/brieven">← alle afzenders</a></div>
+  <div class="vlist">{% for b in brieven_van %}
+    <div class="v" style="grid-template-columns: 6.5em 1fr;"><span class="mono small">{{ b.datum|datum if b.datum else '' }}</span>
+      <span><a href="/video/{{ b.video_id }}{% if b.start_s is not none %}?t={{ b.start_s }}{% endif %}">{{ b.title }}</a>{% if b.zekerheid != 'hoog' %}{{ onz('naam of afzender niet helemaal zeker uit de ondertitels') }}{% endif %}
+        {% if b.onderwerp %}<span class="muted small"> · {{ b.onderwerp }}</span>{% endif %}{% if b.naam != naam %}<span class="muted small"> · gehoord als "{{ b.naam }}"</span>{% endif %}</span></div>
+  {% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="head"><h2>Top 10</h2><span class="small muted">gebruikersnamen en volledige namen; aantal afleveringen met een brief</span></div>
+  <ol class="toplist">{% for r in uniek[:10] %}
+    <li><a href="/brieven?naam={{ r.naam|urlencode }}"><b>{{ r.naam }}</b></a> <span class="muted">{{ r.n }}× · {{ r.van }}{% if r.tot != r.van %}–{{ r.tot }}{% endif %}</span>{% if r.zeker < r.n %}{{ onz('niet bij elke brief is de naam zeker; schrijfwijzen samengevoegd: ' ~ r.varianten) }}{% endif %}</li>
+  {% endfor %}</ol>
+  {% if uniek|length > 10 %}<details><summary class="small">en verder</summary>
+    <p class="small">{% for r in uniek[10:120] %}<a href="/brieven?naam={{ r.naam|urlencode }}">{{ r.naam }}</a> ({{ r.n }}){{ ', ' if not loop.last }}{% endfor %}</p></details>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Alleen een voornaam</h2><span class="small muted">"een brief van René": dat kunnen best verschillende René's zijn</span></div>
+  <p class="small">{% for r in voornamen %}<a href="/brieven?naam={{ r.naam|urlencode }}">{{ r.naam }}</a> ({{ r.n }}){{ ', ' if not loop.last }}{% endfor %}</p>
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Per jaar</h2><span class="small muted">afleveringen met ondertitels en de brieven die we daarin vonden</span></div>
+  <p class="small">{% for j in per_jaar %}{{ j.jaar }}: {{ j.afl }} afl., {{ j.brieven }} brieven{{ ' · ' if not loop.last }}{% endfor %}</p>
+</section>
+{% endblock %}

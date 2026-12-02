@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gamekings-index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<main><section><h1>Gamekings-index</h1><p class="muted" id="laden">Archief laden…</p></section></main>
+<script>
+if (location.protocol === "file:") document.getElementById("laden").innerHTML =
+  "Deze site werkt niet als los bestand (file://): de browser mag dan de database niet laden. " +
+  "Start een webserver in deze map, bijvoorbeeld <code>python3 serve.py</code> (met zoeken) of " +
+  "<code>python3 -m http.server</code> (zonder zoeken in transcripten), en open dan het adres dat de server noemt (bv. <code>http://127.0.0.1:8090/</code>).";
+</script>
+<script src="vendor/nunjucks.min.js"></script>
+<script src="vendor/sqljs/sql-wasm.js"></script>
+<script src="vendor/index.js"></script>
+<script src="app/core.js"></script>
+<script src="app/shared.js"></script>
+<script src="app/routes/home.js"></script>
+<script src="app/routes/video.js"></script>
+<script src="app/routes/zoek.js"></script>
+<script src="app/routes/groep_a.js"></script>
+<script src="app/routes/groep_b.js"></script>
+<script src="app/routes/groep_c.js"></script>
+<script src="app/routes/groep_d.js"></script>
+<script>
+GK.start(["base.html", "macros.html", "empty.html", "home.html", "video.html", "zoek.html", "ontdek.html", "games.html", "game.html",
+  "consoles.html", "console.html", "formats.html", "kings.html", "king.html", "reviews.html", "toplijsten.html", "tips.html",
+  "weetjes.html", "reizen.html", "gasten.html", "geschiedenis.html", "brieven.html", "stagiairs.html", "ontbreekt.html",
+  "mijn.html", "auteurs.html", "auteur.html", "bericht.html"]);
+</script>
+</body>
+</html>

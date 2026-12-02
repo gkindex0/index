@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "macros.html" import game_card, tip_rows, king_chips, onz, video_list with context %}
+{% block title %}{{ v.title }} · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <h1>{{ v.title }}</h1>
+  <p class="muted">
+    {{ v.upload_date|datum if v.upload_date else 'datum nog onbekend' }}{% if v.yt_date and v.yt_date != v.upload_date %}{% if v.koppeling_onzeker %}{{ onz('datum van een gamekings.tv-item dat maar half op deze video lijkt') }}{% endif %} (op YouTube gezet {{ v.yt_date|datum }}){% endif %} · {{ v.duration|dur }} · {{ channel_name(v.channel_url) }}
+    {% if v.view_count %} · {{ v.view_count|num }} views{% endif %}
+    · <a href="https://youtu.be/{{ v.id }}" target="_blank" rel="noopener">Bekijk op YouTube</a>
+    {% if site %} · <a href="{{ site.url }}" target="_blank" rel="noopener">gamekings.tv</a>{% endif %}
+  </p>
+  <div class="vbar">
+    <button class="btn ghost" id="bewaar" type="button" data-vid="{{ v.id }}">☆ Bewaren</button>
+    <button class="btn ghost" id="gezien" type="button" data-vid="{{ v.id }}">Gezien?</button>
+    <a class="small" href="/mijn">mijn lijstjes</a>
+    {% if fmt_naam and (buren.vorige or buren.volgende or buren.eerste) %}<span class="buren small">{{ fmt_naam }}:
+      {% if buren.eerste %}<a href="/video/{{ buren.eerste.id }}" title="{{ buren.eerste.title }}">⇤ eerste</a>{% endif %}
+      {% if buren.vorige %}<a href="/video/{{ buren.vorige.id }}" title="{{ buren.vorige.title }} ({{ buren.vorige.datum }})">← vorige</a>{% endif %}
+      {% if buren.volgende %}<a href="/video/{{ buren.volgende.id }}" title="{{ buren.volgende.title }} ({{ buren.volgende.datum }})">volgende →</a>{% endif %}
+    </span>{% endif %}
+  </div>
+  <div class="player"><div id="yt" data-vid="{{ v.id }}" data-start="{{ start or 0 }}"></div></div>
+  {% if verdict and verdict.oordeel != 'onbekend' %}<p class="verdict v-{{ verdict.oordeel }}"><b>Oordeel: {{ verdict.oordeel }}</b>{% if verdict.zekerheid != 'hoog' %}{{ onz('afgeleid uit de toon van het slot, niet letterlijk uitgesproken' if verdict.zekerheid == 'middel' else 'grote twijfel') }}{% endif %}
+    {% if verdict.wie %}<span class="muted"> · {{ verdict.wie }}{% if verdict.wie_bron == 'site' %}{{ onz('reviewer volgens de tags op gamekings.tv: wie er in de video zit, niet per se wie het oordeel gaf') }}{% endif %}</span>{% endif %}{% if verdict.samenvatting %} — {{ verdict.samenvatting }}{% endif %}
+    {% if verdict.start_s is not none %}<a class="tc" href="?t={{ verdict.start_s }}" data-t="{{ verdict.start_s }}">▶</a>{% endif %}</p>{% endif %}
+  {% set f = guess_format(v.title) %}
+  {% if f or plats %}<div class="chips">{% if f %}<a class="pill" href="{{ flink(fmt=f) }}">{{ f }}</a>{% endif %}{% for p in plats %}<a class="chip" href="/console/{{ p.id }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}
+  {% if v.kings %}<p>Met {{ king_chips(v.kings, v) }} <span class="muted small">(volgens gamekings.tv{% if v.kings|selectattr('bron', 'equalto', 'titel')|list %}: tags of namen in de titel{% endif %})</span></p>{% endif %}
+</section>
+
+{% if v_tips %}
+<section class="panel">
+  <div class="head"><h2>Tips buiten games</h2><span class="small muted">uit de ondertitels · <a href="/tips">alle tips</a></span></div>
+  {{ tip_rows(v_tips, bron=False) }}
+</section>
+{% endif %}
+
+{% if aanwezig %}
+<section class="panel">
+  <div class="head"><h2>Aanwezig volgens het transcript</h2><span class="small muted">afgeleid uit wat er gezegd wordt; wie nergens bij naam valt, ontbreekt</span></div>
+  <div class="people">
+    {% for a in aanwezig %}
+    <div class="person aanw">
+      <span class="dot" style="background: {{ 'var(--good)' if a.zekerheid == 'hoog' else 'var(--mid)' }}"></span>
+      <span>{% if a.king_id %}<a href="/king/{{ a.king_id }}">{{ a.first_name|kingname }}</a>{% else %}{{ a.naam }}{% endif %}
+        <span class="role">{{ a.rol }}{% if a.king_id and v.kings and a.king_id not in site_ids %} · niet getagd op gamekings.tv{% endif %}</span>
+        <span class="why">{{ a.bewijs }}</span></span>
+      <span class="conf {{ a.zekerheid }}">{{ a.zekerheid }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if enr %}
+<section class="panel">
+  <div class="head"><h2>Samenvatting</h2><span class="tag">verrijking {{ enr.get('_v', '') }}</span></div>
+  <p class="summary">{{ enr.samenvatting }}</p>
+  <div class="chips">{% for o in enr.onderwerpen %}<span class="chip">{{ o }}</span>{% endfor %}</div>
+  {% if enr.hoofdstukken %}
+  <h3>Hoofdstukken</h3>
+  <div class="vlist">{% for h in enr.hoofdstukken %}
+    <div class="v" style="grid-template-columns: 4.4em 1fr;"><a class="mono small" href="https://youtu.be/{{ v.id }}?t={{ h.start_s }}" target="_blank" rel="noopener">{{ h.start_s|dur or '0:00' }}</a><span>{{ h.titel }}</span></div>
+  {% endfor %}</div>
+  {% endif %}
+  {% if enr.opmerkingen %}<p class="note">{{ enr.opmerkingen }}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if games %}
+<section>
+  <h2>Games</h2>
+  <div class="grid">{% for g in games %}
+    <a class="card" href="/game/{{ g.id }}">
+      {% if g.cover_id %}<img class="cover" src="{{ g.cover_id|cover }}" alt="Cover van {{ g.name }}" loading="lazy">{% elif g.image_url %}<img class="cover" src="{{ g.image_url }}" alt="Artwork van {{ g.name }}" loading="lazy" style="object-fit: cover;">{% else %}<div class="cover" aria-hidden="true">{{ g.name }}</div>{% endif %}
+      <span class="t">{{ g.name }}</span><span class="m">{{ g.rol }}</span>
+    </a>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="head"><h2>Transcript</h2><span class="small muted">automatische ondertitels van YouTube{% if enr %}; sprekers geschat uit de tekst{% endif %} · klik een tijd om erheen te springen · ☆ bewaart een moment</span></div>
+  {% if chunks %}
+  <div class="script">
+    {% for c in chunks %}{% set p = spk.get(c.idx) %}
+    <div class="line {{ '' if enr else 'nospk' }}" data-t="{{ c.start_ms // 1000 }}">
+      <a class="tc" href="?t={{ c.start_ms // 1000 }}" data-t="{{ c.start_ms // 1000 }}">{{ (c.start_ms // 1000)|dur or '0:00' }}</a>
+      {% if enr %}<span class="spk">{% if p and p.sprekers and p.sprekers[0] != 'onbekend' %}<b>{{ p.sprekers|map('kingname')|join(', ') }}</b><br>{{ p.zekerheid }}{% else %}onbekend{% endif %}</span>{% endif %}
+      <span class="txt">{{ c.text }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">Het transcript van deze video is nog niet opgehaald.</p>
+  {% endif %}
+</section>
+{% if zie %}
+<section class="panel">
+  <div class="head"><h2>Zie ook</h2><span class="small muted">dezelfde game, of dezelfde kings in dezelfde week</span></div>
+  {{ video_list(zie) }}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import tip_rows with context %}
+{% block title %}Tips · Gamekings-index{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="head"><h1>Tips buiten games</h1>
+    <span class="small muted">{{ n|num }} films, series, muziek, tech en boeken die de kings aanraden: uit de eindejaarsinterviews en lijstjesvideo's, gereconstrueerd uit de automatische ondertitels (namen kunnen verhaspeld zijn; ? = onzeker)</span></div>
+  <p class="small">
+    <a href="/tips" {% if not soort %}aria-current="page"{% endif %}>alles</a>
+    {% for t in tellers %} · <a href="/tips?soort={{ t.soort }}" {% if soort == t.soort %}aria-current="page"{% endif %}>{{ soort_nl.get(t.soort, t.soort) }} ({{ t.n }})</a>{% endfor %}
+  </p>
+</section>
+{% for naam, rows in groepen %}
+<section class="panel">
+  <div class="head"><h2>{{ naam }}</h2><span class="small muted">{{ rows|length }}</span></div>
+  {{ tip_rows(rows, wie=true, bron=true) }}
+</section>
+{% endfor %}
+{% endblock %}

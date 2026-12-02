@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Mijn lijstjes · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 4px;">
+    <h1>Mijn lijstjes</h1>
+    <p class="muted">Bewaarde video's, bewaarde momenten en wat je al gezien hebt. Dit staat alleen in deze browser
+      (niet op de server); wissen van je browsergegevens wist het ook.</p>
+  </div>
+</section>
+<section class="panel"><div class="head"><h2>Bewaarde momenten</h2><span class="small muted" id="n-mom"></span></div><div id="momenten" class="vlist"></div></section>
+<section class="panel"><div class="head"><h2>Bewaarde video's</h2><span class="small muted" id="n-bew"></span></div><div id="bewaard" class="vlist"></div></section>
+<section class="panel"><div class="head"><h2>Gezien</h2><span class="small muted" id="n-gez"></span></div><div id="gezien" class="vlist"></div>
+  <p class="small"><button class="btn ghost" type="button" id="export">Exporteer als bestand</button></p></section>
+{# gedrag: GK._d_mijn in app/routes/groep_d.js (after-hook) #}
+{% endblock %}

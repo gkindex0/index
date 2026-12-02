@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Kings · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <h1>Kings{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h1>
+  <p class="muted">Wie wanneer actief was, per kwartaal. Vanaf 2012 volgens de presentatoren die gamekings.tv bij elk item zet; daarvoor (en bij items zonder presentatoren) afgeleid uit namen in de titels, zoals "Brievenmaandag met Steven, Boris en Dennis". Dat laatste is lichter gekleurd en onvollediger. Klik een jaartal om de hele site op dat jaar te filteren. Namen uit titels kunnen ook een naamgenoot zijn.
+    Een <b>echte gameking</b> is wie een eindejaarsinterview heeft gehad, of al presenteerde in de tv-tijd (2002-2006, van vóór
+    de eindejaarsinterviews), of door een kijker van het eerste uur is bevestigd (✎): {{ n_kings }} mensen, bovenaan. Daaronder wie
+    ook geregeld in beeld kwam. Ook altijd op de redactie: <a href="/stagiairs">de stagiairs</a>.</p>
+</section>
+
+<section class="panel">
+  <div class="tlwrap">
+    <div class="tl" style="--cols: {{ quarters|length }};">
+      <div class="tl-name"></div>
+      <div class="tl-years">{% for j, n in jaren %}<a style="grid-column: span {{ n }};" href="{{ flink(jaar=('' if F.get('jaar') == j else j)) }}" {% if F.get('jaar') == j %}class="on"{% endif %}>{{ j[2:] }}</a>{% endfor %}</div>
+      <div class="tl-now"></div>
+      {% for k in rows %}{% set t = tl[k.id] %}
+      {% if eji and loop.index0 == n_kings %}<div class="tl-sep">Ook in beeld, zonder eindejaarsinterview</div>{% endif %}
+      {% if eji and loop.first %}<div class="tl-sep">Gamekings: met een eindejaarsinterview</div>{% endif %}
+      <a class="tl-name" href="/king/{{ k.id }}" {% if eji.get(k.id) %}title="{{ eji[k.id]|length }} eindejaarsinterview(s)"{% endif %}>{{ k.first_name|kingname }}{% if eji.get(k.id) %} <span class="eji">{{ eji[k.id]|length }}</span>{% elif uitz.get(k.id) %} <span class="eji" title="{{ uitz[k.id] }}">✎</span>{% endif %}</a>
+      <div class="tl-row">{% for qs, n, nt in t.cells %}<i class="{{ 'lv' ~ level(n + nt) if n else ('tt' if nt else '') }}{{ ' dim' if F.get('jaar') and qs[:4] != F.get('jaar') }}" title="{{ k.first_name|kingname }}, {{ qs[:4] }} Q{{ (qs[5:7]|int + 2) // 3 }}: {{ n }} getagd{% if nt %}, {{ nt }} uit titels{% endif %}"></i>{% endfor %}</div>
+      <div class="tl-now small muted">{% if t.laatst and t.laatst >= now[:4] ~ '-01' %}sinds {{ t.sinds|maand }}{% elif t.laatst %}{{ t.sinds|maand }} – {{ t.laatst|maand }}{% endif %}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="legend"><span><i class="sw tt"></i>alleen uit titels</span><span>getagde items per kwartaal:</span><span><i class="sw lv1"></i>1-2</span><span><i class="sw lv2"></i>3-6</span><span><i class="sw lv3"></i>7-15</span><span><i class="sw lv4"></i>16+</span></div>
+</section>
+
+<section class="panel">
+  <h2>Totalen{% if fchips %} binnen het filter{% endif %}</h2>
+  {% set smax = (rows|map(attribute='site')|max) if rows else 1 %}
+  <div class="bars">
+    {% for k in rows %}
+    <div class="r" style="grid-template-columns: minmax(90px, 9.5em) 1fr 9em;">
+      <a href="/king/{{ k.id }}">{{ k.first_name|kingname }}</a>
+      <span class="t"><i style="width: {{ 100 * k.site / (smax or 1) }}%"></i></span>
+      <span class="n">{{ k.site|num }}{% if k.titel %} <span title="plus vermeldingen in titels">+{{ k.titel }}</span>{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small muted">Items op gamekings.tv met deze king als presentator; "+" = extra vermeldingen in titels.</p>
+</section>
+{% endblock %}

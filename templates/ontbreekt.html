@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import video_list with context %}
+{% block title %}Wat ontbreekt er? · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Wat ontbreekt er?</h1>
+  <p class="muted">Deze index leunt op de automatische ondertitels van YouTube. Niet alles heeft die, en niet alles staat op YouTube.
+    Hier staat eerlijk wat er (nog) mist. Het meeste is later aan te vullen met eigen spraakherkenning (Whisper).</p></div></section>
+<section class="panel">
+  <div class="stats">
+    <div class="stat"><b class="num">{{ tot.ok|num }}</b><span>YouTube-video's met Nederlandse ondertitels</span></div>
+    <div class="stat"><b class="num">{{ tot.geen|num }}</b><span>op YouTube, maar zonder (bruikbare) ondertitels</span></div>
+    <div class="stat"><b class="num">{{ tot.vertaald|num }}</b><span>alleen terugvertaald uit het Engels (slechte tekst)</span></div>
+    <div class="stat"><b class="num">{{ tot.site|num }}</b><span>video's op gamekings.tv die niet op YouTube staan (o.a. 2010-2011, premium)</span></div>
+    {% if tot.open %}<div class="stat"><b class="num">{{ tot.open|num }}</b><span>nog niet opgehaald</span></div>{% endif %}
+  </div>
+</section>
+<section class="panel">
+  <div class="head"><h2>Per jaar</h2><span class="small muted">jaar = oorspronkelijke datum waar bekend</span></div>
+  <div style="overflow-x: auto;"><table class="tbl">
+    <thead><tr><th>Jaar</th><th class="num">YouTube</th><th class="num">met tekst</th><th class="num">zonder</th><th class="num">vertaald</th><th class="num">alleen op site</th><th>dekking</th></tr></thead>
+    <tbody>{% for r in rows %}{% set alles = r.yt + r.site %}
+      <tr><td>{{ r.jaar }}</td><td class="num">{{ r.yt|num }}</td><td class="num">{{ r.ok|num }}</td><td class="num">{{ r.geen|num }}</td>
+        <td class="num">{{ r.vertaald|num }}</td><td class="num">{{ r.site|num }}</td>
+        <td style="min-width: 120px;"><span class="bars"><span class="r" style="grid-template-columns: 1fr;"><span class="t"><i style="width: {{ (100 * r.ok / alles) if alles else 0 }}%"></i></span></span></span></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% if interviews %}<section class="panel"><div class="head"><h2>Eindejaarsinterviews zonder ondertitels</h2><span class="small muted">hun toplijsten ontbreken daardoor</span></div>{{ video_list(interviews) }}</section>{% endif %}
+<section class="panel"><div class="head"><h2>Verder</h2></div>
+  <ul>
+    <li>{{ premium|num }} premium-items op gamekings.tv: alleen met een abonnement te zien, geen ondertitels.</li>
+    <li>{{ leeftijd|length }} video's met een leeftijdsgrens: YouTube geeft de ondertitels alleen na inloggen met leeftijdscontrole.</li>
+    <li>Wie er praat staat niet in de ondertitels: sprekers en "wie zei wat" zijn afgeleid (met ?), tot er stemherkenning is.</li>
+    <li>Van nieuwsberichten op gamekings.tv staan alleen kop, datum en auteur in deze index; de tekst staat op gamekings.tv.</li>
+  </ul>
+</section>
+{% endblock %}

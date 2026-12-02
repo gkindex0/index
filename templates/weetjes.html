@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Wist je dat? · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 4px;">
+    <h1>Wist je dat?</h1>
+    <p class="muted">Weetjes uit het archief: getallen uit de database en dingen die in de video's gezegd worden. Elk weetje heeft een bron; ? = afgeleid, niet zeker.</p>
+  </div>
+</section>
+<section class="panel">
+  <ul class="weetjes">
+  {% for w in rows %}<li>{{ w.tekst }}{% if w.zekerheid != 'hoog' %}{{ onz('afgeleid uit titels of ondertitels') }}{% endif %} <a class="small" href="{{ w.link }}"{% if w.link and (w.link.startswith("http://") or w.link.startswith("https://")) %} target="_blank" rel="noopener"{% endif %}>bron</a></li>
+  {% else %}<li class="empty">Draai eerst 16_weetjes.py.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

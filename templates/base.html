@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Gamekings-index{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="/">Gamekings<span>-index</span></a>
+  {% set here = request.path %}
+  {# Smal scherm: hamburger (zonder JavaScript: verborgen vinkje + label), zie .navtoggle in style.css #}
+  <input type="checkbox" id="navtoggle" class="navtoggle" aria-controls="hoofdmenu">
+  <label for="navtoggle" class="hamburger" title="Menu"><span class="sr-only">Menu</span><i aria-hidden="true"></i></label>
+  <nav class="nav" id="hoofdmenu" aria-label="Hoofdmenu">
+    <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Overzicht</a>
+    <a href="/games" {% if here.startswith('/game') %}aria-current="page"{% endif %}>Games</a>
+    <a href="/consoles" {% if here.startswith('/console') %}aria-current="page"{% endif %}>Consoles</a>
+    <a href="/formats" {% if here.startswith('/formats') %}aria-current="page"{% endif %}>Formats</a>
+    <a href="/kings" {% if here.startswith('/king') %}aria-current="page"{% endif %}>Kings</a>
+    <a href="/reviews" {% if here.startswith('/review') %}aria-current="page"{% endif %}>Reviews</a>
+    <a href="/ontdek" {% if here.split('/')[1] in ('ontdek','toplijsten','tips','weetjes','reizen','gasten','geschiedenis','stagiairs','ontbreekt','auteurs','auteur','bericht') %}aria-current="page"{% endif %}>Ontdek</a>
+    <a href="/mijn" {% if here.startswith('/mijn') %}aria-current="page"{% endif %} title="Bewaarde video's en momenten (in deze browser)">☆ Mijn</a>
+  </nav>
+  <form action="/zoek" role="search"><label class="sr" for="q" hidden>Zoeken</label>
+    <input id="q" name="q" type="search" placeholder="Zoek in wat er gezegd is…  ( / )" value="{{ request.args.get('q', '') if here == '/zoek' else '' }}">
+  </form>
+</div>
+{% if fchips %}
+<div class="filterbar"><div class="in">
+  <span class="muted small">Filter:</span>
+  {% for key, label in fchips %}
+    {% if key == 'jaar' %}<a class="step" href="{{ flink(jaar=(F.jaar|int) - 1) }}" title="Vorig jaar" aria-label="Vorig jaar">‹</a>{% endif %}
+    <a class="fchip" href="{{ flink_kv(key, '') }}" title="Dit filter wissen">{{ label }} <span aria-hidden="true">×</span></a>
+    {% if key == 'jaar' %}<a class="step" href="{{ flink(jaar=(F.jaar|int) + 1) }}" title="Volgend jaar" aria-label="Volgend jaar">›</a>{% endif %}
+  {% endfor %}
+  {% if fchips|length > 1 %}<a class="small" href="/f?wis=1&next={{ request.full_path|urlencode }}">alles wissen</a>{% endif %}
+</div></div>
+{% endif %}
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>
