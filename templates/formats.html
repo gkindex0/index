@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Formats · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <div class="head"><h1>Formats</h1><span class="muted">{{ rows|length }} programma's en rubrieken, herkend aan de titel</span></div>
+  <p class="muted">Video's op YouTube en op gamekings.tv samen. Klik een naam om de hele site op dat format te filteren, of een jaar in de minigrafiek.</p>
+  <form class="filters" method="get">
+    <label for="fs">Sorteer <select id="fs" name="sort" onchange="this.form.requestSubmit()">
+      <option value="n" {% if sort == 'n' %}selected{% endif %}>meeste video's</option>
+      <option value="van" {% if sort == 'van' %}selected{% endif %}>oudste eerst</option>
+      <option value="naam" {% if sort == 'naam' %}selected{% endif %}>naam</option>
+    </select></label><noscript><button type="submit">Toon</button></noscript>
+  </form>
+</section>
+<section class="panel">
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Format</th><th class="num">Video's</th><th>Periode</th><th>Per jaar ({{ jaren|first }}–{{ jaren|last }})</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set ymax = (r.per.values()|max) if r.per else 1 %}{% set on = F.get('fmt') == r.naam %}
+    <tr>
+      <td><a href="{{ flink(fmt=('' if on else r.naam)) }}" {% if on %}class="on"{% endif %} title="{{ 'Filter wissen' if on else 'Hele site filteren op ' ~ r.naam }}">{{ r.naam }}</a>{% if r.eerste %} <a class="small" href="/video/{{ r.eerste }}" title="Begin bij de oudste aflevering op YouTube, en klik dan steeds 'volgende'">▶ eerste</a>{% endif %}</td>
+      <td class="num">{{ r.n|num }}</td>
+      <td class="muted small">{% if r.van %}{{ r.van }}{% if r.tot != r.van %}–{{ r.tot }}{% endif %}{% endif %}</td>
+      <td><div class="spark" style="--cols: {{ jaren|length }}; min-width: 220px;">{% for j in jaren %}{% set n = r.per.get(j, 0) %}<a href="{{ flink(fmt=r.naam, jaar=j) }}" class="{{ 'on' if F.get('jaar') == j and on }}" title="{{ r.naam }}, {{ j }}: {{ n }}"><i style="height: {{ (100 * n / ymax)|round(0) if n else 0 }}%"></i></a>{% endfor %}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">Elke rij heeft zijn eigen schaal. Een klik in de minigrafiek filtert op format én jaar.</p>
+</section>
+{% endblock %}

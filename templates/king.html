@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "macros.html" import video_list, site_list, toplist_card, tip_rows, onz with context %}
+{% block title %}{{ k.first_name|kingname }} · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 4px;">
+    <h1>{{ k.first_name|kingname }}</h1>
+    {% set andere = (aliases or [])|reject('equalto', k.first_name|kingname)|reject('equalto', k.first_name)|list %}
+    {% if andere|length %}<p class="muted">Ook geschreven als {{ andere|join(', ') }}.</p>{% endif %}
+    {% if k_eji %}<p class="small"><b>Gameking</b> · {{ k_eji|length }} eindejaarsinterview{{ 's' if k_eji|length > 1 }}:
+      {% for e in k_eji %}<a href="{{ '/video/' ~ e.vid if e.vid else '/bericht?url=' ~ e.url|urlencode }}" title="{{ e.titel }}">{{ e.jaar }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+    {% elif k_uitz %}<p class="small"><b>Gameking</b> <span class="muted">· {{ k_uitz }} ✎</span></p>
+    {% else %}<p class="small muted">Geen eindejaarsinterview gevonden en niet in de tv-tijd: wel in beeld, maar (volgens onze definitie) geen gameking.</p>{% endif %}
+  </div>
+  {% if F.get('king') == k.id|string %}
+    <a class="btn ghost" href="{{ flink(king='') }}">Filter op {{ k.first_name|kingname }} uitzetten</a>
+  {% else %}
+    <a class="btn" href="{{ flink(king=k.id) }}" title="De hele site toont dan alleen nog dingen met {{ k.first_name|kingname }}">Hele site filteren op {{ k.first_name|kingname }}</a>
+  {% endif %}
+</section>
+
+
+{% if profiel %}
+<section class="panel profiel">
+  <p class="intro">{{ profiel.intro|vraagtekens }}</p>
+  <div class="pfacts">
+    {% for kop, key in [['Rollen', 'rollen'], ['Interesses', 'interesses'], ['Verder', 'feiten']] %}{% set rows = profiel.get(key) or [] %}
+    {% if rows %}<div><h3>{{ kop }}</h3><ul>
+      {% for x in rows %}<li>{{ x.rol or x.tekst }}{% if x.periode %} <span class="muted">({{ x.periode }})</span>{% endif %}{% if x.zekerheid != 'hoog' %}{{ onz('afgeleid' if x.zekerheid == 'middel' else 'grote twijfel') }}{% endif %}
+        {% for b in x.bron or [] %}{% if b.startswith('http') %}<a class="src" href="{{ b }}" target="_blank" rel="noopener" title="bron buiten het archief">↗</a>{% elif b == 'gebruiker' %}<span class="src" title="verteld door een kijker van het eerste uur">✎</span>{% elif b != 'cijfers' %}<a class="src" href="/video/{{ b }}" title="bron">↗</a>{% endif %}{% endfor %}</li>{% endfor %}
+    </ul></div>{% endif %}
+    {% endfor %}
+  </div>
+  <p class="small muted">Samengesteld uit dit archief (titels, tags, toplijsten en de automatische ondertitels); een enkel feit komt van Wikipedia of van een kijker van het eerste uur (✎). ? = niet zeker, ↗ = bron.</p>
+</section>
+{% endif %}
+
+{% if k_woorden %}
+<section class="panel">
+  <div class="head"><h2>Typisch {{ k.first_name|kingname }}</h2><span class="small muted">woorden die opvallend vaak vallen in video's met alleen {{ k.first_name|kingname }}{{ onz('geteld in video’s waar alleen deze king getagd is; een gast of collega zonder tag kan het ook gezegd hebben') }}</span></div>
+  <div class="chips">{% for x in k_woorden %}<a class="chip" href="/woord/{{ x.slug }}" title="{{ x.n }}× in solo-video’s">{{ x.term }} <b>{{ x.lift_txt }}×</b></a>{% endfor %}</div>
+  <p class="small muted">2,0× = twee keer zo vaak (per gesproken woord) als in de solo-video's van de andere kings. Meer in het <a href="/woordenboek">woordenboek</a>.</p>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="head"><h2>Actief bij Gamekings</h2><span class="small muted">per maand op gamekings.tv; licht = alleen uit titels. Klik een jaartal om te filteren.</span></div>
+  <div class="tlwrap"><div style="display: grid; gap: 4px; min-width: 520px;">
+    <div class="tl-years" style="--cols: {{ strook|length }};">{% for j, n in strook_jaren %}<a style="grid-column: span {{ n }};" href="{{ flink(jaar=j) }}" {% if F.get('jaar') == j %}class="on"{% endif %}>{{ j[2:] }}</a>{% endfor %}</div>
+    <div class="strook" style="--cols: {{ strook|length }};" role="img" aria-label="Activiteit per maand">
+      {% for m, n, nt in strook %}<i class="{{ 'lv' ~ level(n + nt) if n else ('tt' if nt else '') }}{{ ' dim' if F.get('jaar') and m[:4] != F.get('jaar') }}" title="{{ m|maand }}: {{ n }} getagd{% if nt %}, {{ nt }} uit titels{% endif %}"></i>{% endfor %}
+    </div>
+  </div></div>
+  {% if periodes %}
+  <div class="periods">
+    {% for p in periodes %}
+      <div class="p"><span><b>{{ p.van|maand }}</b> – <b>{{ p.tot|maand }}</b></span><span class="num muted">{{ p.n|num }} items</span></div>
+      {% if p.pauze_na %}<div class="gap">daarna {{ p.pauze_na }} maanden niet te zien</div>{% endif %}
+    {% endfor %}
+  </div>
+  <p class="small muted">Een pauze van meer dan drie maanden zonder items begint een nieuwe periode.</p>
+  {% endif %}
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <h2>Vaakst samen met</h2>
+    {% set cmax = (collega|first).n if collega else 1 %}
+    <div class="bars">
+      {% for c in collega %}
+      <div class="r"><a href="/king/{{ c.id }}">{{ c.first_name|kingname }}</a><span class="t"><i style="width: {{ 100 * c.n / cmax }}%"></i></span><span class="n">{{ c.n|num }}</span></div>
+      {% else %}<p class="empty">Niets binnen dit filter.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Formats</h2>
+    {% set fmax = (formats|first)[1] if formats else 1 %}
+    <div class="bars">
+      {% for f, n in formats %}
+      <div class="r"><a href="{{ flink(fmt=f) }}" title="Filter op {{ f }}">{{ f }}</a><span class="t"><i style="width: {{ 100 * n / fmax }}%"></i></span><span class="n">{{ n|num }}</span></div>
+      {% else %}<p class="empty">Niets binnen dit filter.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+
+{% if lijsten %}
+<section class="panel">
+  <div class="head"><h2>Toplijsten</h2><span class="small muted">top 10's uit de eindejaarsinterviews en andere lijstjes, uit de ondertitels gereconstrueerd · <a href="/toplijsten">alle toplijsten</a></span></div>
+  <div class="tlists">{% for L in lijsten %}{{ toplist_card(L, kop='onderwerp') }}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if k_oordelen %}{% set tot = k_oordelen|sum('n') %}
+<section class="panel">
+  <div class="head"><h2>Als reviewer</h2><span class="small muted">eindoordelen van reviews met {{ k.first_name|kingname }} · <a href="{{ flink(king=k.id, next='/reviews') if false else '/reviews' }}">alle reviews</a></span></div>
+  <p>{% for o in k_oordelen %}<span class="ob {{ kleur.get(o.oordeel, '') }}">{{ o.oordeel }}</span> {{ o.n|num }}{{ ' · ' if not loop.last }}{% endfor %}
+    <span class="muted small">({{ tot|num }} reviews; wie de review deed is soms afgeleid)</span></p>
+</section>
+{% endif %}
+
+{% if k_tips %}
+<section class="panel">
+  <div class="head"><h2>Tips buiten games</h2><span class="small muted">films, series, muziek en tech die {{ k.first_name|kingname }} aanraadt, uit de ondertitels · <a href="/tips">alle tips</a></span></div>
+  <div class="tipgroups">{% for naam, rows in k_tips %}<div><h3>{{ naam }}</h3>{{ tip_rows(rows, wie=False) }}</div>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if auteur and auteur.n %}
+<section class="panel">
+  <div class="head"><h2>Als auteur</h2><span class="small muted">berichten op gamekings.tv</span></div>
+  <p>{{ auteur.n|num }} items op gamekings.tv op naam van {{ k.first_name|kingname }}, waarvan {{ auteur.nieuws|num }} nieuwsberichten ({{ (auteur.van or '')[:4] }}–{{ (auteur.tot or '')[:4] }}).</p>
+  {{ site_list(auteur.laatste) }}
+  <p><a href="/auteur?naam={{ auteur.namen|first|urlencode }}">Alle berichten van {{ k.first_name|kingname }} →</a></p>
+</section>
+{% endif %}
+
+{% if gpj %}
+<section class="panel">
+  <div class="head"><h2>Gespeeld en gereviewd</h2><span class="small muted">reviews, previews, let's plays en hands-ons per jaar</span></div>
+  <div class="yeargames">
+    {% for jaar, lijst in gpj.items() %}
+    <div class="yr"><a href="{{ flink(jaar=jaar) }}"><b>{{ jaar }}</b></a><div class="lst">{% for g in lijst[:40] %}<a href="/game/{{ g.id }}" title="{{ g.d|datum }}">{{ g.name }} <span>{{ g.soort }}</span></a>{% endfor %}{% if lijst|length > 40 %}<span class="muted small">+{{ lijst|length - 40 }}</span>{% endif %}</div></div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="head"><h2>Video's op YouTube</h2><span class="small muted">{{ n_yt|num }} gekoppeld{% if fchips %} binnen dit filter{% endif %}</span></div>
+  {% if vids %}
+    {{ video_list(vids) }}
+    {% if n_yt > per_page %}
+    <div class="pager">
+      {% if page > 1 %}<a href="?p={{ page - 1 }}">← Nieuwer</a>{% endif %}
+      <span class="muted">pagina {{ page }} van {{ ((n_yt - 1) // per_page) + 1 }}</span>
+      {% if page * per_page < n_yt %}<a href="?p={{ page + 1 }}">Ouder →</a>{% endif %}
+    </div>
+    {% endif %}
+  {% else %}
+    <p class="empty">Geen YouTube-video's gekoppeld{% if fchips %} binnen dit filter{% endif %}. Items op gamekings.tv:</p>
+    <div class="vlist">{% for s in site_recent %}
+      <div class="v"><span class="d">{{ s.date|datum }}</span><a class="t" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title }}</a><span></span></div>
+    {% endfor %}</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros.html" import site_list with context %}
+{% block title %}Zoeken · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <h1>Zoeken{% if term %}: “{{ term }}”{% endif %}</h1>
+  <p class="small muted">Zoekt in wat er gezegd is{% if fchips %}, binnen het filter{% endif %}. Gebruik "aanhalingstekens" voor een exacte zin en OR voor alternatieven.</p>
+  {% if term %}<form class="filters" method="get"><input type="hidden" name="q" value="{{ term }}">
+    <label for="zs">Sorteer <select id="zs" name="sort" onchange="this.form.requestSubmit()">
+      <option value="nieuw" {% if sort == 'nieuw' %}selected{% endif %}>nieuwste eerst</option>
+      <option value="oud" {% if sort == 'oud' %}selected{% endif %}>oudste eerst</option>
+      <option value="relevant" {% if sort == 'relevant' %}selected{% endif %}>meest relevant</option>
+    </select></label><noscript><button type="submit">Toon</button></noscript></form>{% endif %}
+</section>
+{% if term and jaren %}
+<section class="panel">
+  <div class="head"><h2>“{{ term }}” per jaar</h2>
+    {% if term_fmt %}<a class="btn{{ ' ghost' if F.get('fmt') == term_fmt }}" href="{{ flink(fmt=('' if F.get('fmt') == term_fmt else term_fmt)) }}">{{ 'Filter op ' ~ term_fmt ~ ' uitzetten' if F.get('fmt') == term_fmt else 'Hele site filteren op format ' ~ term_fmt }}</a>{% endif %}
+  </div>
+  <div class="years" role="list" aria-label="Treffers per jaar">
+    {% for j in jaren %}{% set on = F.get('jaar') == j.jaar %}{% set tot = j.v + j.n %}
+    <a class="y{{ ' on' if on }}{{ ' dim' if F.get('jaar') and not on }}{{ ' rechts' if loop.index > (jaren|length) - 4 }}" role="listitem" href="{{ flink(jaar=('' if on else j.jaar)) }}" aria-label="{{ j.jaar }}: {{ tot }} treffers">
+      <span class="b stack" style="height: {{ (100 * tot / jmax)|round(1) }}%"><i style="height: {{ (100 * j.v / tot if tot else 0)|round(1) }}%"></i></span>
+      <span class="l">{{ j.jaar[2:] }}</span>
+      <span class="tip" role="tooltip"><b>{{ j.jaar }}</b><span><strong>{{ j.v|num }} video's</strong> met “{{ term }}”</span><span>(in transcript of titel)</span><span>{{ j.n|num }} nieuwsberichten</span>
+        <em>{{ 'klik om filter te wissen' if on else 'klik om op ' ~ j.jaar ~ ' te filteren' }}</em></span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="legend"><span><i style="background: var(--accent)"></i>video's</span><span><i style="background: var(--nieuws)"></i>nieuwsberichten</span><span>Video's tellen mee als het woord in de titel of in wat er gezegd wordt voorkomt.</span></div>
+</section>
+{% endif %}
+{% if fout %}<p class="note">{{ fout }}</p>{% endif %}
+{% if gms %}
+<section>
+  <h2>Games</h2>
+  <div class="chips">{% for g in gms %}<a class="chip" href="/game/{{ g.id }}">{{ g.name }}{% if g.year %} ({{ g.year }}){% endif %}</a>{% endfor %}</div>
+</section>
+{% endif %}
+{% if term %}
+<section class="panel">
+  <div class="head"><h2>In transcripten</h2><span class="small muted">{{ n_hits|num }} passages{% if n_hits > rows|length %}, {{ rows|length }} getoond{% endif %}{% if statisch_relevant %} · op relevantie sorteren kan in deze versie niet: nieuwste eerst{% endif %}</span></div>
+  <div class="vlist">
+  {% for r in rows %}
+    <div class="v">
+      <span class="d">{{ r.upload_date|datum if r.upload_date else '—' }}</span>
+      <a class="t" href="/video/{{ r.id }}">{{ r.title }}</a>
+      <a class="r" href="/video/{{ r.id }}?t={{ r.start_ms // 1000 }}">{{ (r.start_ms // 1000)|dur or '0:00' }}</a>
+      <span class="x">{{ r.frag|frag }}</span>
+    </div>
+  {% else %}<p class="empty">Niets gevonden in de transcripten.</p>{% endfor %}
+  </div>
+  {% if meer %}<p><a class="btn ghost" href="{{ meer }}">Meer passages tonen</a></p>{% endif %}
+</section>
+{% if site %}
+<section class="panel">
+  <h2>Video's op gamekings.tv</h2>
+  {{ site_list(site) }}
+</section>
+{% endif %}
+{% if nieuws %}
+<section class="panel news-panel">
+  <h2>Nieuwsberichten</h2>
+  <p class="small muted">In kop en samenvatting (de volledige teksten staan op gamekings.tv).</p>
+  {{ site_list(nieuws, show_tag=false) }}
+</section>
+{% endif %}
+{% if titels %}
+<section class="panel">
+  <h2>In titels op YouTube</h2>
+  <div class="vlist">{% for t in titels %}
+    <div class="v"><span class="d">{{ t.upload_date|datum if t.upload_date else '—' }}</span><a class="t" href="/video/{{ t.id }}">{{ t.title }}</a><span></span></div>
+  {% endfor %}</div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

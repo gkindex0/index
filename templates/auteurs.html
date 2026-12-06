@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Auteurs · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <div class="head"><h1>Auteurs{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h1><span class="muted">{{ rows|length }} schrijvers</span></div>
+  <p class="muted">Wie de berichten op gamekings.tv schreef: vooral redacteuren en freelancers, soms een king. Van {{ bekend|num }} van de {{ totaal|num }} nieuwsberichten is de auteur bekend{% if bekend < totaal %}; de rest volgt zodra alle berichten zijn opgehaald{% endif %}.</p>
+</section>
+<section class="panel">
+  {% set nmax = (rows|first).n if rows else 1 %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Auteur</th><th class="num">Items</th><th class="num">Nieuws</th><th>Periode</th><th style="width: 40%"></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set ak = author_king(r.a) %}
+    <tr>
+      <td><a href="/auteur?naam={{ r.a|urlencode }}">{{ ak.first_name|kingname if ak else r.a }}</a>{% if ak %} <a class="pill" href="/king/{{ ak.id }}">king</a>{% endif %}</td>
+      <td class="num">{{ r.n|num }}</td>
+      <td class="num muted">{{ r.nieuws|num }}</td>
+      <td class="muted small">{{ (r.van or '')[:4] }}{% if r.tot and r.tot[:4] != (r.van or '')[:4] %}–{{ r.tot[:4] }}{% endif %}</td>
+      <td><span class="bars"><span class="r" style="grid-template-columns: 1fr;"><span class="t"><i style="width: {{ 100 * r.n / nmax }}%"></i></span></span></span></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">Nog geen auteurs bekend.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">"Items" telt alles op naam van de auteur in het archief; meestal nieuwsberichten. Bij items mét presentatoren noemt de site geen auteur.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Geschiedenis · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>25 jaar Gamekings</h1>
+  <p class="muted">Een tijdlijn uit dit archief: wanneer kings en formats verschijnen en verdwijnen, en wat er in jubileum-, afscheids- en
+    terugblikvideo's verteld wordt. Niet uit andere bronnen; ? = afgeleid.</p></div></section>
+<section class="panel"><ol class="tijdlijn">
+{% for h in rows %}
+  <li class="tl-{{ h.soort }}"><span class="dt">{{ h.datum }}</span>
+    <div><b>{{ h.titel }}</b>{% if h.zekerheid != 'hoog' %}{{ onz('afgeleid uit titels of ondertitels') }}{% endif %}
+      <p>{{ h.tekst }}</p>
+      {% if h.bronnen %}<span class="small">{% for b in h.bronnen[:4] %}<a href="/video/{{ b }}">bron{% if h.bronnen|length > 1 %} {{ loop.index }}{% endif %}</a>{{ ' · ' if not loop.last }}{% endfor %}</span>{% endif %}</div></li>
+{% else %}<li class="empty">Nog geen tijdlijn.</li>{% endfor %}
+</ol></section>
+{% endblock %}

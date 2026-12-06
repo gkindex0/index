@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros.html" import game_card, video_list, site_list, onz with context %}
+{% block body %}
+<section>
+  <div class="head">
+    <h1>{% if F.get('jaar') %}Gamekings in {{ F.jaar }}{% else %}25 jaar Gamekings, doorzoekbaar{% endif %}</h1>
+    <a class="btn ghost" href="/verras" title="Een willekeurige video{% if fchips %} binnen het filter{% endif %}">Verras me</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b class="num">{{ s.videos|num }}</b><span>video's op YouTube · {{ s.uren|round|int|num }} uur{% if F.get('jaar') %} · alleen video's met bekende datum{% endif %}</span></div>
+    <div class="stat"><b class="num">{{ s.transcript|num }}</b><span>met transcript · {{ s.transcript_uren|round|int|num }} uur · {{ s.woorden|num }} woorden</span>
+      <div class="progress" title="{{ '%.1f'|format(s.pct) }}% opgehaald"><i style="width: {{ s.pct }}%"></i></div></div>
+    <div class="stat"><b class="num">{{ s.games|num }}</b><span>games · {{ s.games_igdb|num }} bevestigd via Wikidata</span></div>
+    <div class="stat"><b class="num">{{ s.site_video|num }}</b><span>video's op gamekings.tv · plus {{ s.site_nieuws|num }} nieuwsberichten</span></div>
+    <a class="stat" href="/reviews"><b class="num">{{ s.oordelen|num }}</b><span>reviews met eindoordeel (kopen, budgetbak of slopen)</span></a>
+  </div>
+  <p class="small muted">Kanaal:
+    {% for k in kanalen %}{% set key = 'vault' if channel_name(k.channel_url) == 'Vault' else 'hoofd' %}
+      <a href="{{ flink(kanaal=('' if F.get('kanaal') == key else key)) }}" {% if F.get('kanaal') == key %}class="on"{% endif %}>{{ channel_name(k.channel_url) }}</a>
+      ({{ k.n|num }} video's, {{ k.t|num }} met transcript){{ ' · ' if not loop.last }}
+    {% endfor %}
+  </p>
+  {% if weetje %}<p class="weetje"><b>Wist je dat?</b> {{ weetje.tekst }}{% if weetje.zekerheid != 'hoog' %}{{ onz('afgeleid uit titels of ondertitels') }}{% endif %}
+    <a href="{{ weetje.link }}">bron</a> · <a href="/weetjes">meer weetjes</a></p>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Video's per jaar</h2><span class="small muted">gamekings.tv · klik een jaar om de hele site daarop te filteren</span></div>
+  <div class="years" role="list" aria-label="Items per jaar op gamekings.tv">
+    {% for j in jaren %}{% set on = F.get('jaar') == j.jaar %}
+    <a class="y{{ ' on' if on }}{{ ' dim' if F.get('jaar') and not on }}{{ ' rechts' if loop.index > (jaren|length) - 4 }}" role="listitem" href="{{ flink(jaar=('' if on else j.jaar)) }}" aria-label="{{ j.jaar }}: {{ j.n }} items">
+      <span class="b stack" style="height: {{ (100 * j.n / jmax)|round(1) }}%"><i style="height: {{ (100 * (j.n - j.nieuws) / j.n if j.n else 0)|round(1) }}%"></i></span>
+      <span class="l">{{ j.jaar[2:] }}</span>
+      <span class="tip" role="tooltip">
+        <b>{{ j.jaar }}</b>
+        <span><strong>{{ (j.n - j.nieuws)|num }} video's</strong>{% if j.premium %} (waarvan {{ j.premium|num }} premium){% endif %}</span>
+        <span>· {{ j.yt|num }} daarvan ook op YouTube gevonden</span>
+        <span>· {{ j.k|num }} met presentatoren</span>
+        <span>{{ j.nieuws|num }} nieuwsberichten</span>
+        <em>{{ 'klik om filter te wissen' if on else 'klik om op ' ~ j.jaar ~ ' te filteren' }}</em>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="legend"><span><i style="background: var(--accent)"></i>video's</span><span><i style="background: var(--nieuws)"></i>nieuwsberichten</span><span>Wijs een jaar aan voor de cijfers.</span></div>
+</section>
+
+{% if deze_dag %}
+<section class="panel">
+  <div class="head"><h2>Vandaag in het archief</h2><span class="small muted">verschenen op {{ vandaag.day }} {{ ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'][vandaag.month - 1] }} in eerdere jaren</span></div>
+  {{ site_list(deze_dag) }}
+</section>
+{% endif %}
+
+{% if top_games %}
+<section>
+  <div class="head"><h2>Meest behandelde games{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h2><a href="/games">Alle games →</a></div>
+  <div class="grid">{% for g in top_games %}{{ game_card(g) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+<div class="cols">
+  <section class="panel">
+    <div class="head"><h2>Kings</h2><a href="/kings">Alle kings →</a></div>
+    {% set kmax = (site_kings|first).n if site_kings else 1 %}
+    <div class="bars">
+      {% for k in site_kings %}
+      <div class="r"><a href="/king/{{ k.id }}">{{ k.first_name|kingname }}</a><span class="t"><i style="width: {{ 100 * k.n / kmax }}%"></i></span><span class="n">{{ k.n|num }}</span></div>
+      {% else %}<p class="empty">Niets binnen dit filter.</p>{% endfor %}
+    </div>
+    <p class="small muted">Items op gamekings.tv met de king (tags en namen in titels).</p>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Formats</h2><a href="/formats">Alle {{ n_formats }} formats →</a></div>
+    {% set fmax = (formats|first)[1] if formats else 1 %}
+    <div class="bars">
+      {% for f, n in formats %}{% set on = F.get('fmt') == f %}
+      <div class="r"><a href="{{ flink(fmt=('' if on else f)) }}" {% if on %}class="on"{% endif %} title="{{ 'Filter wissen' if on else 'Filter op ' ~ f }}">{{ f }}</a><span class="t"><i style="width: {{ 100 * n / fmax }}%"></i></span><span class="n">{{ n|num }}</span></div>
+      {% else %}<p class="empty">Niets binnen dit filter.</p>{% endfor %}
+    </div>
+    <p class="small muted">Herkend aan de titel; YouTube en gamekings.tv samen. Klik om te filteren.</p>
+  </section>
+</div>
+
+{% if consoles %}
+<section class="panel">
+  <div class="head"><h2>Meest behandelde consoles</h2><a href="/consoles">Alle consoles →</a></div>
+  {% set cmax = (consoles|first).n %}
+  <div class="bars">
+    {% for c in consoles %}
+    <div class="r" style="grid-template-columns: minmax(120px, 12em) 1fr 4.5em;"><a href="/console/{{ c.id }}">{{ c.name }} <span class="muted small">{{ c.year }}</span></a><span class="t"><i style="width: {{ 100 * c.n / cmax }}%"></i></span><span class="n">{{ c.n|num }}</span></div>
+    {% endfor %}
+  </div>
+  <p class="small muted">Vermeldingen in titels op YouTube en gamekings.tv.</p>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Nieuwste video's met transcript</h2>
+  {{ video_list(nieuw) }}
+</section>
+{% endblock %}

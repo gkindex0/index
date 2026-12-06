@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}{{ w.term }} · Woordenboek · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 6px;">
+    <p class="small"><a href="/woordenboek">← Woordenboek</a>{% if groep %} <span class="muted">· {{ groep.titel }}</span>{% endif %}</p>
+    <h1>{{ w.term }}</h1>
+    {% if w.uitleg %}<p class="muted" style="max-width: 80ch;">{{ w.uitleg }}</p>{% endif %}
+  </div>
+  {% if w.zoek %}<a class="btn ghost" href="/zoek?q={{ w.zoek|urlencode }}">Zoek alle momenten</a>{% endif %}
+</section>
+
+<section class="stats">
+  <div class="stat"><b>{{ w.n|num }}×</b><span>{{ 'momenten, per stuk beoordeeld' if w.telt == 'moment' else 'geteld in de ondertitels' }}</span></div>
+  <div class="stat"><b>{{ w.n_videos|num }}</b><span>video's van de {{ meta.videos|num }} met ondertitels</span></div>
+  {% if w.eerste %}<a class="stat" href="/video/{{ w.eerste_video }}?t={{ w.eerste_s }}"><b>{{ w.eerste|datum }}</b><span>▶ eerste keer (in een video met ondertitels)</span></a>{% endif %}
+  {% if w.piek %}<div class="stat"><b>{{ w.piek }}</b><span>piekjaar, per uur video</span></div>{% endif %}
+</section>
+
+{% if w.antwoord and w.antwoord.tekst %}
+<p class="weetje">{{ w.antwoord.tekst }}{% if w.telt %}{{ onz('wie iets zegt is per passage uit de context opgemaakt; de ondertitels noemen geen sprekers') }}{% endif %}</p>
+{% endif %}
+
+{% if w.per_jaar and w.n %}
+<section class="panel">
+  <div class="head"><h2>Per jaar</h2><span class="small muted">hoogte = aantal per 100 uur video met ondertitels</span></div>
+  <div class="years" role="list" aria-label="{{ w.term }} per jaar">
+    {% for j, n, p in w.per_jaar %}
+    <a class="y{{ ' rechts' if loop.index > (w.per_jaar|length) - 4 }}" role="listitem" href="{{ ('/zoek?q=' ~ (w.zoek|urlencode)) if w.zoek else ('/woord/' ~ w.slug) }}" aria-label="{{ j }}: {{ n }} keer">
+      <span class="b" style="height: {{ (100 * p / w.pmax)|round(1) }}%"><i style="height: 100%"></i></span>
+      <span class="l">{{ j[2:] }}</span>
+      <span class="tip" role="tooltip"><b>{{ j }}</b><span><strong>{{ n|num }}×</strong></span><span>{{ (p|string)|replace('.', ',') }} per 100 uur video</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="cols">
+  {% if w.varianten|length > 1 %}
+  <section class="panel">
+    <h2>Vormen</h2>
+    <table class="wtab"><tbody>
+      {% for lab, n in w.varianten %}<tr><td>{{ lab }}</td><td class="num">{{ n|num }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
+
+  {% if w.sprekers %}
+  <section class="panel">
+    <div class="head"><h2>Wie zegt het?</h2><span class="small muted">per passage uit de context opgemaakt{{ onz('de ondertitels noemen geen sprekers; "zeker" = het blijkt uit de passage zelf of er zit maar één king in de video') }}</span></div>
+    <table class="wtab">
+      <thead><tr><th>Spreker</th><th class="num">Keer</th><th class="num">Waarvan zeker</th></tr></thead>
+      <tbody>
+      {% for s in w.sprekers %}<tr><td>{% if s.id %}<a href="/king/{{ s.id }}">{{ s.naam }}</a>{% else %}<span class="muted">niet op te maken</span>{% endif %}</td><td class="num">{{ s.n|num }}</td><td class="num">{{ s.zeker|num if s.id else '' }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if w.kings %}
+  <section class="panel">
+    <div class="head"><h2>In wiens video's?</h2><span class="small muted">statistiek, geen bewijs{{ onz('solo = video’s waar alleen deze king getagd is; een gast of collega zonder tag kan het ook gezegd hebben') }}</span></div>
+    <table class="wtab">
+      <thead><tr><th>King</th><th class="num">Solo</th><th class="num">t.o.v. de rest</th><th class="num">Erbij</th></tr></thead>
+      <tbody>
+      {% for k in w.kings %}<tr><td><a href="/king/{{ k.id }}">{{ k.naam }}</a></td><td class="num">{{ k.n|num }}</td><td class="num">{{ k.lift_txt }}×</td><td class="num">{{ k.aanwezig|num }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="small muted">Solo: in video's waar alleen die king getagd is. T.o.v. de rest: per gesproken woord, vergeleken met de solo-video's van de anderen. Erbij: in alle video's waar die king in zit.</p>
+  </section>
+  {% endif %}
+</div>
+
+{% if w.telt and momenten %}
+<section class="panel">
+  <div class="head"><h2>{{ 'Alle momenten' if w.telt != 'woord' else 'Alle passages' }}</h2>
+    <span class="small muted">{{ momenten|length }} passages{% if n_vraag %} · nog {{ n_vraag }}× alleen als vraag of gerucht (niet meegeteld){% endif %}{% if n_onderdeel %} · {{ n_onderdeel }}× over een onderdeel, zoals Kinect of Game Pass (niet meegeteld){% endif %}</span></div>
+  <div class="vlist">
+  {% for m in momenten %}
+    <div class="v">
+      <span class="d">{{ m.datum|datum if m.datum else '—' }}</span>
+      <a class="t" href="/video/{{ m.video_id }}?t={{ m.start_s }}">{{ m.title }}</a>
+      <span class="r">{% if m.king_id %}{{ m.spreker }}{% if m.spreker_zeker != 'hoog' %}{{ onz(('waarschijnlijk, uit de context' if m.spreker_zeker == 'middel' else 'een gok uit de context') ~ ((': ' ~ m.bewijs) if m.bewijs else '')) }}{% endif %}{% else %}<span title="Niet op te maken wie dit zegt{% if m.uitgesloten and m.bewijs %}. {{ m.bewijs }}{% endif %}">wie?{% if m.uitgesloten %} (niet {{ m.uitgesloten }}){% endif %}</span>{% endif %}{% if m.n and m.n > 1 %} · {{ m.n }}×{% endif %}</span>
+      <span class="x">{% if m.citaat %}<span class="frag">“{{ m.citaat }}”</span>{% endif %}{% if w.telt == 'woord' and m.wat %}<span>over: {{ m.wat }}</span>{% endif %}{% if m.notitie %}<span>{{ m.notitie }}</span>{% endif %}</span>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="cols">
+  {% if w.top_videos %}
+  <section class="panel">
+    <h2>Waar het het vaakst valt</h2>
+    <ol class="wtop">{% for t in w.top_videos %}<li><a href="/video/{{ t.id }}">{{ t.titel }}</a> <span class="muted small">{{ t.n|num }}×{% if t.datum %} · {{ t.datum|datum }}{% endif %}</span></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+  {% if w.voorbeelden %}
+  <section class="panel">
+    <div class="head"><h2>Voorbeelden door de jaren</h2><span class="small muted">klik om het moment te bekijken</span></div>
+    <div class="vlist">
+    {% for e in w.voorbeelden %}
+      <div class="v"><span class="d">{{ e.datum|datum if e.datum else '—' }}</span>
+        <a class="t" href="/video/{{ e.id }}?t={{ e.s }}">▶ {{ e.titel }}</a><span></span>
+        <span class="x"><span class="frag">…{{ e.tekst }}…</span></span></div>
+    {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

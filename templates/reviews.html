@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Reviews · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Reviews: kopen, budgetbak of slopen?</h1>
+  <p class="muted">Het eindoordeel van elke review, uit het slot van de ondertitels. Sinds ~2019 letterlijk "kopen, budgetbak of slopen";
+    daarvoor positief / gemengd / negatief op basis van het slot (dan met ?). Volgt het filter bovenaan (jaar, king, kanaal).</p></div></section>
+<section class="panel">
+  <p class="small"><a href="/reviews" {% if not oordeel %}aria-current="page"{% endif %}>alles</a>
+  {% for t in tellers %} · <a href="/reviews?oordeel={{ t.oordeel }}" {% if oordeel == t.oordeel %}aria-current="page"{% endif %}><span class="ob {{ kleur.get(t.oordeel, '') }}">{{ t.oordeel }}</span> {{ t.n|num }}</a>{% endfor %}</p>
+  {% if per_jaar %}<div class="ojaren">{% for j, d in per_jaar %}{% set tot = (d.good or 0) + (d.mid or 0) + (d.bad or 0) %}
+    <div class="oj" title="{{ j }}: {{ d.good or 0 }} positief, {{ d.mid or 0 }} gemengd, {{ d.bad or 0 }} negatief">
+      <span class="stack"><i class="good" style="height: {{ 100 * (d.good or 0) / tot }}%"></i><i class="mid" style="height: {{ 100 * (d.mid or 0) / tot }}%"></i><i class="bad" style="height: {{ 100 * (d.bad or 0) / tot }}%"></i></span>
+      <small>{{ j[2:] if j else '?' }}</small></div>{% endfor %}</div>
+    <p class="small muted">Per jaar: groen = kopen/positief, geel = budgetbak/gemengd, rood = slopen/negatief.</p>{% endif %}
+</section>
+{% if streng %}<section class="panel"><div class="head"><h2>Wie is het strengst?</h2><span class="small muted">aandeel slopen/negatief van de reviews met die king (min. 15); wie reviewde is soms afgeleid</span></div>
+  <div class="bars">{% for k in streng %}<div class="r"><a href="/king/{{ k.id }}">{{ k.name|kingname }}</a>
+    <span class="t stack-h"><i class="good" style="width: {{ 100 * k.good / k.n }}%"></i><i class="mid" style="width: {{ 100 * k.mid / k.n }}%"></i><i class="bad" style="width: {{ 100 * k.bad / k.n }}%"></i></span>
+    <span class="n">{{ (100 * k.bad / k.n + 0.5)|int }}%</span></div>{% endfor %}</div></section>{% endif %}
+<section class="panel">
+  <div class="vlist">{% for r in rows %}
+    <div class="v"><span class="d">{{ r.datum|datum if r.datum else '—' }}</span>
+      <a class="t" href="/video/{{ r.video_id }}{% if r.start_s is not none %}?t={{ r.start_s }}{% endif %}">{% if r.game_name %}{{ r.game_name }}{% else %}{{ r.game or r.title }}{% endif %}</a>
+      <span class="r"><span class="ob {{ kleur.get(r.oordeel, '') }}">{{ r.oordeel }}</span>{% if r.zekerheid != 'hoog' %}{{ onz('afgeleid uit de toon, niet letterlijk uitgesproken' if r.zekerheid == 'middel' else 'grote twijfel') }}{% endif %}</span>
+      <span class="x">{% if r.wie %}<span>{{ r.wie }}{% if r.wie_bron == 'site' %}{{ onz('reviewer volgens de tags op gamekings.tv: wie er in de video zit, niet per se wie het oordeel gaf') }}{% endif %}</span>{% endif %}{% if r.samenvatting %}<span class="frag">{{ r.samenvatting }}</span>{% endif %}{% if r.game_id %}<a href="/game/{{ r.game_id }}">gamepagina</a>{% endif %}</span>
+    </div>{% else %}<p class="empty">Geen reviews gevonden.</p>{% endfor %}</div>
+  <p class="small">{% if page > 1 %}<a href="?oordeel={{ oordeel }}&p={{ page - 1 }}">← nieuwer</a> · {% endif %}{% if rows|length == 100 %}<a href="?oordeel={{ oordeel }}&p={{ page + 1 }}">ouder →</a>{% endif %}</p>
+</section>
+{% endblock %}
