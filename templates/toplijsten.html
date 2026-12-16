@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import game_art, toplist_card with context %}
+{% block title %}Toplijsten · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 4px;">
+    <h1>Toplijsten</h1>
+    <p class="muted">De persoonlijke top 10's uit de eindejaarsinterviews, en andere lijstjes van de kings. Ze staan nergens
+      uitgeschreven: ze zijn uit de automatische ondertitels gereconstrueerd ({{ n_lijsten }} lijsten, {{ n_items|num }} plekken).
+      Een <span class="muted">?</span> betekent dat de naam onzeker is; ▶ springt naar het moment in de video.</p>
+  </div>
+</section>
+
+{% if top %}
+<section class="panel">
+  <div class="head"><h2>Vaakst gekozen</h2><span class="small muted">over alle persoonlijke jaarlijsten; #1 = 10 punten, #10 = 1 punt</span></div>
+  <div class="grid">
+  {% for g in top %}
+    <a class="card" href="/game/{{ g.id }}" title="{{ g.wie|join(', ') }}">
+      {{ game_art(g) }}
+      <span class="t">{{ g.name }}</span>
+      <span class="m">{{ g.n }} lijst{{ 'en' if g.n != 1 }}{% if g.een %} · {{ g.een }}× #1{% endif %} · {{ g.p }} pt</span>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% for jaar, lijsten in per_jaar %}
+<section class="panel" id="j{{ jaar }}">
+  <div class="head"><h2>{{ jaar or 'Jaar onbekend' }}</h2><span class="small muted">{{ lijsten|length }} persoonlijke lijst{{ 'en' if lijsten|length != 1 }}</span></div>
+  <div class="tlists">{% for L in lijsten %}{{ toplist_card(L) }}{% endfor %}</div>
+</section>
+{% endfor %}
+
+{% if overig %}
+<section class="panel">
+  <div class="head"><h2>Andere lijstjes</h2><span class="small muted">halfjaar, thema's, gezamenlijke lijsten en The Wall</span></div>
+  <div class="tlists">{% for L in overig %}{{ toplist_card(L, kop='onderwerp') }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

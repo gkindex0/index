@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Woordenboek · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Het woordenboek van Gamekings</h1>
+  <p class="muted" style="max-width: 90ch;">Stopwoorden, vaste uitspraken en running gags, nageteld in de automatische ondertitels van {{ meta.videos|num }} video's ({{ (meta.woorden / 1000000)|round|int }} miljoen woorden, {{ meta.uren|num }} uur; dubbele uploads niet meegeteld). De ondertitels zeggen niet wie er praat. "Vaakst bij" is daarom afgeleid uit video's waarin maar één king getagd is, en bij de vragen van JJ is per moment uit de context opgemaakt wie het zegt: vandaar de ?.</p></div>
+  <form class="filters" method="get">
+    <label for="ws">Sorteer <select id="ws" name="sort" onchange="this.form.requestSubmit()">
+      <option value="n" {% if sort == 'n' %}selected{% endif %}>vaakst gezegd</option>
+      <option value="naam" {% if sort == 'naam' %}selected{% endif %}>alfabet</option>
+      <option value="eerste" {% if sort == 'eerste' %}selected{% endif %}>oudste eerst</option>
+    </select></label><noscript><button type="submit">Toon</button></noscript>
+  </form>
+</section>
+
+{% for g in groepen %}
+{% if g.groep == 'jj' %}
+<section class="panel">
+  <div class="head"><h2>{{ g.titel }}</h2><span class="small muted">{{ g.uitleg }}</span></div>
+  <div class="wcards">{% for w in g.woorden %}
+    <a class="wcard" href="/woord/{{ w.slug }}">
+      <b>{{ w.term }}</b>
+      <span class="wn">{{ w.n|num }}×</span>
+      <span class="small">{% if w.antwoord and w.antwoord.kort %}{{ w.antwoord.kort }}{% elif w.antwoord and w.antwoord.tekst %}{{ w.antwoord.tekst }}{% else %}{{ w.uitleg }}{% endif %}</span>
+      <span class="spark" style="--cols: {{ w.per_jaar|length }};" title="per jaar, {{ w.jaar0 }}–{{ w.jaar1 }}">{% for j, n, p in w.per_jaar %}<span><i style="height: {{ (100 * p / w.pmax)|round(0) if p else 0 }}%"></i></span>{% endfor %}</span>
+      <span class="small meer">alle momenten →</span>
+    </a>{% endfor %}</div>
+</section>
+{% else %}
+<section class="panel">
+  <div class="head"><h2>{{ g.titel }}</h2><span class="small muted">{{ g.uitleg }}</span></div>
+  <div class="tablewrap">
+  <table class="wtab">
+    <thead><tr><th>Woord</th><th class="num">Keer</th><th class="num">Video's</th><th>Sinds</th><th>Per jaar</th><th>Vaakst bij{{ onz('geteld in video’s waar alleen deze king getagd is; een gast of collega zonder tag kan het ook gezegd hebben') }}</th></tr></thead>
+    <tbody>
+    {% for w in g.woorden %}
+    <tr>
+      <td><a href="/woord/{{ w.slug }}">{{ w.term }}</a></td>
+      <td class="num">{{ w.n|num }}</td>
+      <td class="num">{{ w.n_videos|num }}</td>
+      <td class="muted small">{{ w.eerste[:4] if w.eerste else '' }}</td>
+      <td><div class="spark" style="--cols: {{ w.per_jaar|length }}; min-width: 190px;">{% for j, n, p in w.per_jaar %}<a href="/woord/{{ w.slug }}" title="{{ j }}: {{ n }}× ({{ p }} per 100 uur video)"><i style="height: {{ (100 * p / w.pmax)|round(0) if p else 0 }}%"></i></a>{% endfor %}</div></td>
+      <td class="small">{% if w.typisch %}<a href="/king/{{ w.typisch.id }}">{{ w.typisch.naam }}</a> <span class="muted">{{ w.typisch.lift_txt }}×</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endfor %}
+
+<section class="panel">
+  <h2>Hoe is dit geteld?</h2>
+  <ul class="weetjes small">
+    <li><b>Keer</b>: hoe vaak het in de ondertitels staat. Stopgeluiden ("eh") tellen niet mee, dus "ik moet eh eerlijk zeggen" telt gewoon. Wat de ondertitels verkeerd verstaan, missen we.</li>
+    <li><b>Per jaar</b>: de hoogte is het aantal per 100 uur video met ondertitels, zodat een jaar met veel video's niet vanzelf hoger uitkomt. Elke rij heeft zijn eigen schaal. 2010 en 2011 ontbreken: die video's staan niet op YouTube.</li>
+    <li><b>Sinds</b>: het oudste moment in een video met ondertitels. De tv-jaren (2001-2006) zitten er nauwelijks in.</li>
+    <li><b>Dubbele uploads</b> tellen één keer: veel video's staan zowel op het hoofdkanaal als (later) op het Vault. Van {{ meta.zonder_datum|num }} oude Vault-video's kennen we alleen de datum van de herupload: die tellen mee in het totaal, niet per jaar.</li>
+    <li><b>Vaakst bij</b>{{ onz('geteld in video’s waar alleen deze king getagd is; een gast of collega zonder tag kan het ook gezegd hebben') }}: in video's waar alleen die king getagd is, valt het woord zoveel keer vaker (per gesproken woord) dan in de solo-video's van de andere kings. Alleen bij minstens 2× en 15 keer.</li>
+    <li>Mis je een uitspraak? De lijst is met de hand gekozen en makkelijk aan te vullen.</li>
+  </ul>
+</section>
+{% endblock %}

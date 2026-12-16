@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import video_list, site_list with context %}
+{% block title %}{{ F.get('fmt') or "Alle video's" }} · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <div class="head"><h1>{{ F.get('fmt') or "Alle video's" }}{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h1><span class="muted">{{ n|num }} video{{ '' if n == 1 else "'s" }}{% if fchips %} binnen het filter{% endif %}</span></div>
+  <form class="filters" method="get">
+    <label for="vb">Toon <select id="vb" name="bron">
+      <option value="alles" {% if bron == 'alles' %}selected{% endif %}>YouTube en gamekings.tv</option>
+      <option value="yt" {% if bron == 'yt' %}selected{% endif %}>alleen op YouTube</option>
+      <option value="transcript" {% if bron == 'transcript' %}selected{% endif %}>alleen met transcript</option>
+      <option value="site" {% if bron == 'site' %}selected{% endif %}>alles op gamekings.tv</option>
+    </select></label>
+    <label for="vs">Sorteer <select id="vs" name="sort">
+      <option value="nieuw" {% if sort == 'nieuw' %}selected{% endif %}>nieuwste eerst</option>
+      <option value="oud" {% if sort == 'oud' %}selected{% endif %}>oudste eerst</option>
+    </select></label>
+    <button type="submit">Toon</button>
+  </form>
+  {% if not fchips %}<p class="small muted">Kies een <a href="/formats">format</a>, een jaar of een king om de lijst kleiner te maken.</p>{% endif %}
+</section>
+<section class="panel">
+  {% for gr in groepen %}{% if gr.soort == 'v' %}{{ video_list(gr.rijen) }}{% else %}{{ site_list(gr.rijen) }}{% endif %}{% else %}<p class="empty">Geen video's binnen dit filter.</p>{% endfor %}
+  {% if n > per_page %}
+  <div class="pager">
+    {% if page > 1 %}<a href="?bron={{ bron }}&sort={{ sort }}&p={{ page - 1 }}">← Vorige</a>{% endif %}
+    <span class="muted">pagina {{ page }} van {{ ((n - 1) // per_page) + 1 }}</span>
+    {% if page * per_page < n %}<a href="?bron={{ bron }}&sort={{ sort }}&p={{ page + 1 }}">Volgende →</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if los %}<p class="small muted">Titels zonder plaatje zijn niet op YouTube gevonden, alleen op gamekings.tv.</p>{% endif %}
+</section>
+{% endblock %}

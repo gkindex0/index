@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import game_card with context %}
+{% block title %}Games · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <div class="head"><h1>Games{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h1><span class="muted">{{ totaal|num }} games{% if fchips %} binnen het filter{% endif %}</span></div>
+  <form class="filters" method="get">
+    <label for="gq">Naam <input id="gq" type="search" name="q" value="{{ zoek }}" placeholder="bijv. Zelda"></label>
+    <label for="gs">Sorteer <select id="gs" name="sort">
+      <option value="videos" {% if sort == 'videos' %}selected{% endif %}>meeste video's</option>
+      <option value="jaar" {% if sort == 'jaar' %}selected{% endif %}>releasejaar</option>
+      <option value="naam" {% if sort == 'naam' %}selected{% endif %}>naam</option>
+    </select></label>
+    <label for="gi"><input id="gi" type="checkbox" name="igdb" value="1" {% if alleen %}checked{% endif %}> alleen bevestigd (Wikidata/IGDB)</label>
+    <button type="submit">Toon</button>
+  </form>
+  {% if rows %}
+  <div class="grid">{% for g in rows %}{{ game_card(g, '' if g.verified else ' · niet bevestigd') }}{% endfor %}</div>
+  {% if rows|length == 600 %}<p class="small muted">De eerste 600 getoond; verfijn met een naam.</p>{% endif %}
+  {% else %}<p class="empty">Geen games gevonden.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "macros.html" import site_list with context %}
+{% block title %}{{ it.title }} · Gamekings-index{% endblock %}
+{% block body %}
+{% set ak = author_king(it.auteur) if it.auteur else none %}
+<article class="bericht">
+  <div class="eyebrow">{{ 'Nieuwsbericht' if it.nieuws else 'Item' }} · {{ it.date|datum }}</div>
+  <h1>{{ it.title }}</h1>
+  <p class="muted">
+    {% if it.auteur %}Door {% if ak %}<a href="/king/{{ ak.id }}">{{ ak.first_name|kingname }}</a>{% else %}<a href="/auteur?naam={{ it.auteur|urlencode }}">{{ it.auteur }}</a>{% endif %} · {% endif %}
+    {% if kings %}Met {% for k in kings %}<a href="/king/{{ k.id }}">{{ k.first_name|kingname }}</a>{{ ', ' if not loop.last }}{% endfor %} · {% endif %}
+    <a href="{{ it.url }}" target="_blank" rel="noopener">Bekijk op gamekings.tv</a>
+    {% if vid %} · <a href="/video/{{ vid }}">video in de index</a>{% endif %}
+  </p>
+  {% if games or plats %}<div class="chips">{% for g in games %}<a class="chip" href="/game/{{ g.id }}">{{ g.name }}</a>{% endfor %}{% for p in plats %}<a class="chip" href="/console/{{ p.id }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}
+  {% if it.subtitle %}<p class="lede">{{ it.subtitle }}</p>{% endif %}
+  <p class="note">De tekst van dit bericht staat niet in deze index (rechten van Blammo Media).
+    <a href="{{ it.url }}" target="_blank" rel="noopener"><b>Lees het volledige bericht op gamekings.tv →</b></a></p>
+</article>
+{% if rondom %}
+<section class="panel">
+  <h2>Dezelfde dag op gamekings.tv</h2>
+  {{ site_list(rondom) }}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Reizen · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Op reis</h1>
+  <p class="muted">Beurzen, studiobezoeken en roadtrips, uit de titels. {{ rows|length }} reizen naar {{ landen|length }} landen; ? = twijfel.</p></div></section>
+{% if punten %}<section class="panel"><div id="kaart" style="height: 420px; border-radius: 6px;"></div></section>{% endif %}
+<section class="panel"><p class="small">{% for l in landen %}{{ l.land }} ({{ l.n }}){{ ' · ' if not loop.last }}{% endfor %}</p>
+  <div class="gasten">{% for r in rows %}
+    <div class="gast" id="reis-{{ r.id }}"><span><b>{{ r.event or r.plaats }}</b>{% if r.zekerheid != 'hoog' %}{{ onz('uit de titels afgeleid') }}{% endif %}</span>
+      <span class="muted small">{{ r.plaats or 'plaats onbekend' }}{% if r.land %}, {{ r.land }}{% endif %} · {{ r.maand or r.jaar or 'datum onbekend' }}{% if r.wie %} · {{ r.wie }}{% endif %}</span>
+      <ul>{% for l in r.links[:5] %}<li><a href="{{ l.href }}">{{ l.titel }}</a></li>{% endfor %}{% if r.links|length > 5 %}<li class="muted">en nog {{ r.links|length - 5 }}</li>{% endif %}</ul></div>
+  {% endfor %}</div></section>
+{# Leaflet + kaart: zie GK._d_kaart in app/routes/groep_d.js (after-hook) #}
+{% endblock %}

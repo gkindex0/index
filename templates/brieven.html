@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Brievenmaandag · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Brievenmaandag: wie schreef er, en waarover?</h1>
+  <p class="muted">De brieven zoals ze worden voorgelezen, gehaald uit de automatische ondertitels: namen kunnen verhaspeld zijn, en afleveringen zonder ondertitels (vooral vóór 2015) ontbreken. {{ totaal|num }} brieven.</p></div></section>
+
+{% if th and brieven_thema %}
+<section class="panel">
+  <div class="head"><h2>Brieven: {{ thema_label }}</h2><a class="small" href="/brieven">← alle thema's</a></div>
+  <div class="vlist">{% for b in brieven_thema %}
+    <div class="v" style="grid-template-columns: 6.5em 1fr;"><span class="mono small">{{ b.datum|datum if b.datum else '' }}</span>
+      <span><a href="/video/{{ b.video_id }}{% if b.start_s is not none %}?t={{ b.start_s }}{% endif %}">{{ b.onderwerp if b.onderwerp else 'persoonlijke brief (onderwerp niet getoond)' }}</a>
+        <span class="muted small"> · {{ b.title }}</span></span></div>
+  {% endfor %}</div>
+  {% if brieven_thema|length == 400 %}<p class="small muted">Dit zijn de nieuwste 400.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if th %}
+<section class="panel">
+  <div class="head"><h2>Waar gaan de brieven over?</h2><span class="small muted">{{ th.totaal|num }} brieven, elk bij één thema{{ onz('het thema is afgeleid uit het onderwerp van hooguit acht woorden dat we per brief uit de ondertitels haalden; dat onderwerp beschrijft soms alleen de aanhef (een compliment, een eerste brief) terwijl de vraag over iets anders gaat') }}</span></div>
+  <div class="tablewrap">
+  <table class="wtab">
+    <thead><tr><th>Thema</th><th class="num">Brieven</th><th>Aandeel</th><th>Per jaar ({{ th.jaren|first }}–{{ th.jaren|last }})</th></tr></thead>
+    <tbody>
+    {% for t in th.themas %}
+    <tr>
+      <td><a href="/brieven?thema={{ t.key }}" title="{{ t.uitleg }}"{% if thema == t.key %} class="on"{% endif %}>{{ t.label }}</a></td>
+      <td class="num">{{ t.n|num }}</td>
+      <td><div class="bars"><div class="r" style="grid-template-columns: minmax(70px, 1fr) 3em;"><span class="t"><i style="width: {{ (100 * t.pct / th.tmax)|round(1) }}%"></i></span><span class="n">{{ t.pct|round|int }}%</span></div></div></td>
+      <td><div class="spark" style="--cols: {{ t.per_jaar|length }}; min-width: 190px;">{% for j, n, p in t.per_jaar %}<a href="/brieven?thema={{ t.key }}" title="{{ j }}: {{ n }} brieven, {{ p }}% van dat jaar"><i style="height: {{ (100 * p / t.pmax)|round(0) if p else 0 }}%"></i></a>{% endfor %}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">Per jaar: het aandeel van de brieven in dat jaar; elke rij heeft zijn eigen schaal en jaren met minder dan 10 brieven doen niet mee. Het thema volgt uit het korte onderwerp dat we bij elke brief noteerden. Dat pakt soms alleen de aanhef (een compliment aan de redactie), waardoor “Over Gamekings zelf” wat te hoog kan uitvallen. {% if th.zonder_jaar %}{{ th.zonder_jaar|num }} brieven komen uit oude afleveringen (ongeveer 2007-2010) waarvan we alleen de datum van de herupload kennen: die tellen wel mee in de totalen, niet per jaar. {% endif %}{% if th.gevoelig %}{{ th.gevoelig|num }} brieven gaan over iets privés (gezondheid, relaties, verlies): die tellen mee, maar hun onderwerp laten we nergens zien.{% endif %}{% if th.zonder %} Nog niet ingedeeld: {{ th.zonder|num }}.{% endif %}</p>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <div class="head"><h2>Meest besproken games</h2><span class="small muted">in het onderwerp van een brief; het getal opent de brieven</span></div>
+    <div class="bars">{% for g in th.top_games %}
+      <div class="r" style="grid-template-columns: minmax(130px, 15em) 1fr 2.6em;">{% if g.id %}<a href="/game/{{ g.id }}">{{ g.naam }}</a>{% else %}<span>{{ g.naam }}</span>{% endif %}
+        <span class="t"><i style="width: {{ (100 * g.n / th.gmax)|round(1) }}%"></i></span>
+        {% if g.id %}<a class="n" href="/brieven?game={{ g.id }}" title="{{ g.n }} brieven, {{ g.van }}{% if g.tot != g.van %}–{{ g.tot }}{% endif %}">{{ g.n }}</a>{% else %}<span class="n" title="{{ g.van }}{% if g.tot != g.van %}–{{ g.tot }}{% endif %}">{{ g.n }}</span>{% endif %}</div>
+    {% endfor %}</div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Per jaar het meest genoemd</h2><span class="small muted">games met minstens twee brieven</span></div>
+    <table class="wtab"><tbody>
+      {% for x in th.games_per_jaar %}<tr><td class="mono">{{ x.jaar }}</td><td>{% for g in x.games %}{% if g.id %}<a href="/game/{{ g.id }}">{{ g.naam }}</a>{% else %}{{ g.naam }}{% endif %} <span class="muted small">{{ g.n }}×</span>{{ ' · ' if not loop.last }}{% endfor %}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+</div>
+
+{% if th.platforms %}
+<section class="panel">
+  <div class="head"><h2>Over welk platform?</h2><span class="small muted">platforms die in het onderwerp genoemd worden; een brief kan er meer dan één noemen</span></div>
+  <div class="tablewrap">
+  <table class="wtab">
+    <thead><tr><th>Platform</th><th class="num">Brieven</th><th>Aandeel</th><th>Per jaar ({{ th.jaren|first }}–{{ th.jaren|last }})</th></tr></thead>
+    <tbody>
+    {% for t in th.platforms %}
+    <tr>
+      <td>{{ t.naam }}</td>
+      <td class="num">{{ t.n|num }}</td>
+      <td><div class="bars"><div class="r" style="grid-template-columns: minmax(70px, 1fr) 3em;"><span class="t"><i style="width: {{ (100 * t.pct / th.pfmax)|round(1) }}%"></i></span><span class="n">{{ (t.pct|round|int ~ '%') if t.pct >= 0.5 else '<1%' }}</span></div></div></td>
+      <td><div class="spark" style="--cols: {{ t.per_jaar|length }}; min-width: 190px;">{% for j, n, p in t.per_jaar %}<span title="{{ j }}: {{ n }} brieven, {{ p }}% van dat jaar"><i style="height: {{ (100 * p / t.pmax)|round(0) if p else 0 }}%"></i></span>{% endfor %}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if naam %}
+<section class="panel">
+  <div class="head"><h2>Brieven van {{ naam }}</h2><a class="small" href="/brieven">← alle afzenders</a></div>
+  <div class="vlist">{% for b in brieven_van %}
+    <div class="v" style="grid-template-columns: 6.5em 1fr;"><span class="mono small">{{ b.datum|datum if b.datum else '' }}</span>
+      <span><a href="/video/{{ b.video_id }}{% if b.start_s is not none %}?t={{ b.start_s }}{% endif %}">{{ b.title }}</a>{% if b.zekerheid != 'hoog' %}{{ onz('naam of afzender niet helemaal zeker uit de ondertitels') }}{% endif %}
+        {% if b.onderwerp %}<span class="muted small"> · {{ b.onderwerp }}</span>{% endif %}{% if b.naam != naam %}<span class="muted small"> · gehoord als "{{ b.naam }}"</span>{% endif %}</span></div>
+  {% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="head"><h2>Wie schreef het vaakst?</h2><span class="small muted">top 10 van gebruikersnamen en volledige namen; aantal afleveringen met een brief</span></div>
+  <ol class="toplist">{% for r in uniek[:10] %}
+    <li><a href="/brieven?naam={{ r.naam|urlencode }}"><b>{{ r.naam }}</b></a> <span class="muted">{{ r.n }}× · {{ r.van }}{% if r.tot != r.van %}–{{ r.tot }}{% endif %}</span>{% if r.zeker < r.n %}{{ onz('niet bij elke brief is de naam zeker; schrijfwijzen samengevoegd: ' ~ r.varianten) }}{% endif %}</li>
+  {% endfor %}</ol>
+  {% if uniek|length > 10 %}<details><summary class="small">en verder</summary>
+    <p class="small">{% for r in uniek[10:120] %}<a href="/brieven?naam={{ r.naam|urlencode }}">{{ r.naam }}</a> ({{ r.n }}){{ ', ' if not loop.last }}{% endfor %}</p></details>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Alleen een voornaam</h2><span class="small muted">"een brief van René": dat kunnen best verschillende René's zijn</span></div>
+  <p class="small">{% for r in voornamen %}<a href="/brieven?naam={{ r.naam|urlencode }}">{{ r.naam }}</a> ({{ r.n }}){{ ', ' if not loop.last }}{% endfor %}</p>
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Per jaar</h2><span class="small muted">afleveringen met ondertitels en de brieven die we daarin vonden</span></div>
+  <p class="small">{% for j in per_jaar %}{{ j.jaar if j.jaar else 'oude afleveringen zonder datum' }}: {{ j.afl }} afl., {{ j.brieven }} brieven{{ ' · ' if not loop.last }}{% endfor %}</p>
+</section>
+{% endblock %}

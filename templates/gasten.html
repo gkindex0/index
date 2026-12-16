@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import onz with context %}
+{% block title %}Gasten · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Gasten</h1>
+  <p class="muted">Wie er langskwam, uit de titels van video's en items. Namen uit titels kunnen een naamgenoot zijn; ? = twijfel.</p></div></section>
+<section class="panel">
+  <p class="small"><a href="/gasten" {% if not rol %}aria-current="page"{% endif %}>iedereen</a>{% for r in rollen %} · <a href="/gasten?rol={{ r.rol|urlencode }}" {% if rol == r.rol %}aria-current="page"{% endif %}>{{ r.rol }} ({{ r.n }})</a>{% endfor %}</p>
+  <div class="gasten">{% for g in rows %}
+    <div class="gast"><span><b>{{ g.naam }}</b>{% if g.zekerheid != 'hoog' %}{{ onz('uit de titel afgeleid; bij een voornaam van een king kan het die king zelf zijn') }}{% endif %}</span>
+      <span class="muted small">{{ g.rol }}{% if g.omschrijving %} · {{ g.omschrijving }}{% endif %}</span>
+      <ul>{% for l in g.links[:6] %}<li><a href="{{ l.href }}">{{ l.titel }}</a></li>{% endfor %}{% if g.links|length > 6 %}<li class="muted">en nog {{ g.links|length - 6 }}</li>{% endif %}</ul></div>
+  {% else %}<p class="empty">Nog geen gasten.</p>{% endfor %}</div>
+</section>
+{% endblock %}

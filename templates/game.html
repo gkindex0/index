@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros.html" import game_art, video_list, site_list, onz with context %}
+{% block title %}{{ g.name }} · Gamekings-index{% endblock %}
+{% block body %}
+<section class="gamehead">
+  {{ game_art(g, 't_720p' if g.cover_id else 't_cover_big') }}
+  <div style="display: grid; gap: 14px;">
+    <div style="display: grid; gap: 6px;">
+      <h1>{{ g.name }}</h1>
+      <div>{% if g.igdb_id %}<span class="tag ok">IGDB</span>{% elif g.wikidata_id %}<span class="tag ok">Wikidata</span>{% else %}<span class="tag" title="Naam uit de videotitel, niet teruggevonden in Wikidata">nog niet bevestigd</span>{% endif %}</div>
+    </div>
+    <dl class="facts">
+      {% if g.release %}<dt>Release</dt><dd>{{ g.release|datum }}</dd>{% endif %}
+      {% if g.genres|jsonlist %}<dt>Genre</dt><dd>{{ (g.genres|jsonlist)|join(', ') }}</dd>{% endif %}
+      {% if g.platforms|jsonlist %}<dt>Platforms</dt><dd>{{ (g.platforms|jsonlist)|join(', ') }}</dd>{% endif %}
+      {% if g.developers|jsonlist %}<dt>Studio</dt><dd>{{ (g.developers|jsonlist)|join(', ') }}</dd>{% endif %}
+      {% if g.publishers|jsonlist %}<dt>Uitgever</dt><dd>{{ (g.publishers|jsonlist)|join(', ') }}</dd>{% endif %}
+      <dt>Bij Gamekings</dt><dd>{{ groepen.hoofdonderwerp|length }} video{{ '' if groepen.hoofdonderwerp|length == 1 else "'s" }} over de game, {{ groepen.besproken|length }} keer besproken, {{ groepen.genoemd|length }} keer genoemd</dd>
+      {% if kings %}<dt>Kings</dt><dd>{% for kid, kn, n in kings[:8] %}<a href="/king/{{ kid }}">{{ kn|kingname }}</a> <span class="muted">({{ n }})</span>{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+      {% if g.igdb_url or g.wikidata_id %}<dt>Meer info</dt><dd>
+        {%- if g.wikidata_id %}<a href="https://www.wikidata.org/wiki/{{ g.wikidata_id }}" target="_blank" rel="noopener">Wikidata</a>{% endif %}
+        {%- if g.igdb_url %}{{ ' · ' if g.wikidata_id }}<a href="{{ g.igdb_url }}" target="_blank" rel="noopener">IGDB</a>{% endif %}
+        {%- if g.steam_id %} · <a href="https://store.steampowered.com/app/{{ g.steam_id }}" target="_blank" rel="noopener">Steam</a>{% endif %}</dd>{% endif %}
+    </dl>
+    {% if g.summary %}<p class="summary small">{{ g.summary }}</p>{% endif %}
+  </div>
+</section>
+
+{% if oordelen %}
+<section class="panel">
+  <div class="head"><h2>Oordeel van Gamekings</h2><span class="small muted">eindoordeel van de review(s), uit het slot van de ondertitels · <a href="/reviews">alle reviews</a></span></div>
+  <div class="vlist">{% for r in oordelen %}
+    <div class="v"><span class="d">{{ r.datum|datum if r.datum else '—' }}</span>
+      <a class="t" href="/video/{{ r.video_id }}{% if r.start_s is not none %}?t={{ r.start_s }}{% endif %}">{{ r.title }}</a>
+      <span class="r"><span class="ob {{ kleur.get(r.oordeel, '') }}">{{ r.oordeel }}</span>{% if r.zekerheid != 'hoog' %}{{ onz('afgeleid uit de toon, niet letterlijk uitgesproken' if r.zekerheid == 'middel' else 'grote twijfel') }}{% endif %}</span>
+      <span class="x">{% if r.wie %}<span>{{ r.wie }}{% if r.wie_bron == 'site' %}{{ onz('reviewer volgens de tags op gamekings.tv: wie er in de video zit, niet per se wie het oordeel gaf') }}{% endif %}</span>{% endif %}{% if r.samenvatting %}<span class="frag">{{ r.samenvatting }}</span>{% endif %}</span>
+    </div>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if in_lijsten %}
+<section class="panel">
+  <div class="head"><h2>In de toplijsten</h2><span class="small muted">uit de ondertitels gereconstrueerd · <a href="/toplijsten">alle toplijsten</a></span></div>
+  <div>
+  {% for r in in_lijsten %}
+    <div class="toprow">
+      <span class="rk">{% if r.rang %}#{{ r.rang }}{% if r.lengte %}<span class="muted small"> /{{ r.lengte }}</span>{% endif %}{% else %}eervol{% endif %}</span>
+      <span>{% if r.king_id %}<a href="/king/{{ r.king_id }}">{{ r.wie }}</a>{% else %}{{ r.wie }}{% endif %}{% if not r.wie_zeker %}{{ onz('van wie deze lijst is, is afgeleid uit de ondertitels') }}{% endif %}
+        · {% if r.soort == 'jaar' %}beste games van {{ r.jaar }}{% else %}{{ r.onderwerp }}{% endif %}
+        {% if r.zekerheid in ('laag', 'middel') %}{{ onz(('grote twijfel' if r.zekerheid == 'laag' else 'naam of plek afgeleid') ~ '; in de ondertitels stond "' ~ (r.gehoord or '?') ~ '"') }}{% endif %}
+        {% if r.citaat %}<br><span class="small muted">"{{ r.citaat }}"</span>{% endif %}</span>
+      <span class="small"><a href="/video/{{ r.video_id }}">video</a>{% if r.start_s is not none %} · <a href="/video/{{ r.video_id }}?t={{ r.start_s }}">▶ {{ (r.start_s // 60) }}:{{ (r.start_s % 60)|pad2 }}</a>{% endif %}</span>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Video's over {{ g.name }}</h2>
+  <p class="small muted">Reviews, previews, let's plays en andere video's die over deze game gaan.</p>
+  {{ video_list(groepen.hoofdonderwerp) }}
+</section>
+{% if site %}
+<section class="panel">
+  <h2>Video's op gamekings.tv</h2>
+  <p class="small muted">Video's op de site die niet aan een YouTube-video gekoppeld zijn, vaak uit 2010-2011 of premium.</p>
+  {{ site_list(site) }}
+</section>
+{% endif %}
+{% if groepen.besproken %}
+<section class="panel">
+  <h2>Besproken in</h2>
+  <p class="small muted">Talkshows en nieuwsvideo's die de game in de titel of in de verrijking noemen.</p>
+  {{ video_list(groepen.besproken) }}
+</section>
+{% endif %}
+{% if nieuws %}
+<section class="panel news-panel">
+  <div class="head"><h2>In het nieuws</h2><span class="small muted">{{ nieuws|length }} nieuwsberichten op gamekings.tv</span></div>
+  {{ site_list(nieuws[:60], show_tag=false) }}
+  {% if nieuws|length > 60 %}<p class="small muted">De nieuwste 60.</p>{% endif %}
+</section>
+{% endif %}
+{% if groepen.genoemd %}
+<section class="panel">
+  <h2>Genoemd in gesprekken</h2>
+  <p class="small muted">Gevonden in de transcripten; aantal passages per video.</p>
+  {{ video_list(groepen.genoemd, show_rol=true) }}
+</section>
+{% endif %}
+{% endblock %}

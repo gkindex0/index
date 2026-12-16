@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "macros.html" import site_list with context %}
+{% block title %}{{ king.first_name|kingname if king else naam }} · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head">
+  <div style="display: grid; gap: 4px;">
+    <h1>{{ king.first_name|kingname if king else naam }}</h1>
+    <p class="muted">{{ n|num }} items op gamekings.tv{% if fchips %} binnen het filter{% endif %}{% if king %} · <a href="/king/{{ king.id }}">dit is king {{ king.first_name|kingname }}</a>{% endif %}</p>
+  </div>
+  <a href="/auteurs">← Alle auteurs</a>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <div class="head"><h2>Per jaar</h2><span class="small muted">klik een jaar om te filteren</span></div>
+    <div class="years" role="list" aria-label="Items per jaar">
+      {% for j in per_jaar %}{% set on = F.get('jaar') == j.jaar %}
+      <a class="y{{ ' on' if on }}{{ ' dim' if F.get('jaar') and not on }}{{ ' rechts' if loop.index > (per_jaar|length) - 3 }}" role="listitem" href="{{ flink(jaar=('' if on else j.jaar)) }}" aria-label="{{ j.jaar }}: {{ j.n }} items">
+        <span class="b stack" style="height: {{ (100 * j.n / jmax)|round(1) }}%"><i style="height: {{ (100 * (j.n - j.nieuws) / j.n if j.n else 0)|round(1) }}%"></i></span>
+        <span class="l">{{ j.jaar[2:] }}</span>
+        <span class="tip" role="tooltip"><b>{{ j.jaar }}</b><span>{{ j.nieuws|num }} nieuwsberichten</span><span>{{ (j.n - j.nieuws)|num }} video's</span></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Schreef het vaakst over</h2>
+    {% set gmax = (games|first).n if games else 1 %}
+    <div class="bars">
+      {% for g in games %}
+      <div class="r"><a href="/game/{{ g.id }}">{{ g.name }}</a><span class="t"><i style="width: {{ 100 * g.n / gmax }}%"></i></span><span class="n">{{ g.n }}</span></div>
+      {% else %}<p class="empty">Geen games herkend in de koppen.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Berichten</h2>
+  {{ site_list(items) }}
+  {% if n > per_page %}
+  <div class="pager">
+    {% if page > 1 %}<a href="?naam={{ naam|urlencode }}&p={{ page - 1 }}">← Nieuwer</a>{% endif %}
+    <span class="muted">pagina {{ page }} van {{ ((n - 1) // per_page) + 1 }}</span>
+    {% if page * per_page < n %}<a href="?naam={{ naam|urlencode }}&p={{ page + 1 }}">Ouder →</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

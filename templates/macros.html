@@ -1,0 +1,115 @@
+{# Vraagteken bij alles wat afgeleid of onzeker is (afspraak met gebruiker 2026-11-08); uitleg in de tooltip. #}
+{% macro onz(why) -%}<span class="onz" title="Niet zeker: {{ why }}">?</span>{%- endmacro %}
+
+{% macro king_chips(kings, v=None) -%}
+{% for k in kings %}<a href="/king/{{ k.id }}">{{ k.first_name|kingname }}</a>{% if not k.zeker %}{{ onz('koppeling met gamekings.tv-item is onzeker' if v and v.koppeling_onzeker else 'alleen een voornaam in de titel: kan ook een naamgenoot zijn') }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
+{%- endmacro %}
+
+{# Plaatje bij een game: IGDB-cover (gecentreerd op een vervaagde kopie), anders Steam-artwork (via Wikidata),
+   anders de thumbnail van de review/preview-video op YouTube, anders de naam. Altijd 16:9, zodat kaarten even hoog zijn. #}
+{% macro game_art(g, size='t_cover_big') -%}
+  {%- if g.cover_id -%}
+    <span class="art" style="--bg: url('{{ g.cover_id|cover(size) }}')"><img src="{{ g.cover_id|cover(size) }}" alt="Cover van {{ g.name }}" loading="lazy"></span>
+  {%- elif g.image_url -%}
+    <span class="art" style="--bg: url('{{ g.image_url }}')"><img src="{{ g.image_url }}" alt="Artwork van {{ g.name }}" loading="lazy"></span>
+  {%- elif g.thumb_vid -%}
+    <span class="art fill"><img src="{{ g.thumb_vid|thumb('mqdefault') }}" alt="Beeld uit de video over {{ g.name }}" loading="lazy"></span>
+  {%- else -%}
+    <span class="art empty" aria-hidden="true">{{ g.name }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{# Oude naam, voor templates die hem nog gebruiken. #}
+{% macro cover_img(cid, name, size='t_cover_big') -%}
+  {{ game_art({'cover_id': cid, 'name': name}, size) }}
+{%- endmacro %}
+
+{% macro game_card(g, extra='') -%}
+<a class="card" href="/game/{{ g.id }}">
+  {{ game_art(g) }}
+  <span class="t">{{ g.name }}</span>
+  <span class="m">{% if g.year %}{{ g.year }} · {% endif %}{{ g.n }} video{{ '' if g.n == 1 else "'s" }}{{ extra }}</span>
+</a>
+{%- endmacro %}
+
+{% macro video_list(vids, show_rol=false) -%}
+<div class="vlist">
+{% for v in vids %}
+  <div class="v has-thumb">
+    <a class="th" href="/video/{{ v.id }}" tabindex="-1" aria-hidden="true"><img src="{{ v.id|thumb('mqdefault') }}" alt="" loading="lazy"></a>
+    <span class="d" {% if v.datum_van_site %}title="datum van gamekings.tv"{% elif v.yt_date and v.yt_date != v.upload_date %}title="oorspronkelijke datum (gamekings.tv); op YouTube gezet op {{ v.yt_date|datum }}"{% endif %}>{{ v.upload_date|datum if v.upload_date else '—' }}{% if v.koppeling_onzeker and v.upload_date != v.yt_date %}{{ onz('datum van een gamekings.tv-item dat maar half op deze video lijkt') }}{% endif %}</span>
+    <a class="t" href="/video/{{ v.id }}">{{ v.title }}</a>
+    <span class="r">{{ v.duration|dur }}</span>
+    <span class="x">
+      {% set f = guess_format(v.title) %}{% if f %}<a class="pill" href="{{ flink(fmt=f) }}" title="Filter op {{ f }}">{{ f }}</a>{% endif %}
+      {% if v.kings %}<span>{{ king_chips(v.kings, v) }}</span>{% endif %}
+      {% if show_rol and v.n %}<span>{{ v.n }}× genoemd</span>{% endif %}
+      {% if not v.n_words %}<span>transcript nog niet binnen</span>{% endif %}
+      <span>{{ channel_name(v.channel_url) }}</span>
+    </span>
+  </div>
+{% else %}
+  <p class="empty">Geen video's.</p>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{# Items uit het gamekings.tv-archief (nieuws of video's die niet op YouTube gevonden zijn).
+   Linkt naar de eigen berichtpagina; toont auteur (en of die een king is) en een zoekfragment. #}
+{% macro site_list(items, show_tag=true) -%}
+<div class="vlist">
+{% for s in items %}{% set ak = author_king(s.auteur) if s.auteur else none %}
+  <div class="v{{ ' news' if s.nieuws }}">
+    <span class="d">{{ s.date|datum }}</span>
+    {% if s.vid %}<a class="t" href="/video/{{ s.vid }}">{{ s.title }}</a>{% else %}<a class="t" href="/bericht?url={{ s.url|urlencode }}">{{ s.title }}</a>{% endif %}
+    <span class="r">{% if show_tag and s.nieuws %}<span class="tag">nieuws</span>{% elif s.rol == 'hoofdonderwerp' %}over{% endif %}</span>
+    {% if s.auteur or s.frag or s.kings %}<span class="x">
+      {% if s.kings %}<span>{{ s.kings.split(', ')|map('kingname')|join(', ') }}</span>{% endif %}
+      {% if s.auteur %}<span>door {% if ak %}<a href="/king/{{ ak.id }}">{{ ak.first_name|kingname }}</a>{% else %}<a href="/auteur?naam={{ s.auteur|urlencode }}">{{ s.auteur }}</a>{% endif %}</span>{% endif %}
+      {% if s.frag %}<span class="frag">{{ s.frag|frag }}</span>{% endif %}
+    </span>{% endif %}
+  </div>
+{% else %}
+  <p class="empty">Niets gevonden.</p>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{# Eén toplijst (13_toplijsten.py) als compacte kaart: plek, game (link als gekoppeld), link naar het moment in de video.
+   Plekken met lage zekerheid licht en met "?" (naam uit verhaspelde ondertitels gereconstrueerd). #}
+{% macro toplist_card(L, kop='wie') -%}
+<div class="tlist">
+  <div class="tl-h">
+    {% if kop == 'wie' %}{% if L.king_id %}<a href="/king/{{ L.king_id }}"><b>{{ L.wie }}</b></a>{% else %}<b>{{ L.wie }}</b>{% endif %}{% if not L.wie_zeker %}{{ onz('van wie deze lijst is, is afgeleid uit de ondertitels (naam staat niet in de titel)') }}{% endif %}
+    {% else %}<b>{{ L.onderwerp or L.jaar }}</b>{% if not L.wie_zeker %}{{ onz('van wie deze lijst is, is afgeleid uit de ondertitels (naam staat niet in de titel)') }}{% endif %}{% endif %}
+    <a class="small" href="/video/{{ L.video_id }}" title="{{ L.title }}">bron</a>
+  </div>
+  {% if kop != 'wie' and L.onderwerp %}{% elif L.onderwerp and L.soort != 'jaar' %}<div class="small muted">{{ L.onderwerp }}</div>{% endif %}
+  <ol>
+  {% for it in L['items'] %}
+    <li class="{{ 'laag' if it.zekerheid == 'laag' }}{{ ' eervol' if not it.rang }}">
+      <span class="rk">{{ it.rang or '·' }}</span>
+      {% if it.game_id %}<a href="/game/{{ it.game_id }}">{{ it.titel }}</a>{% else %}<span>{{ it.titel }}</span>{% endif %}
+      {% if it.zekerheid in ('laag', 'middel') %}{{ onz(('grote twijfel' if it.zekerheid == 'laag' else 'naam of plek afgeleid') ~ '; in de ondertitels stond "' ~ (it.gehoord or '?') ~ '"') }}{% endif %}
+      {% if it.start_s is not none %}<a class="tc" href="/video/{{ L.video_id }}?t={{ it.start_s }}" title="Bekijk dit moment{% if it.citaat %}: {{ it.citaat }}{% endif %}">▶</a>{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</div>
+{%- endmacro %}
+
+{% macro tip_rows(rows, wie=True, bron=True) -%}
+<div class="tips">
+{% for t in rows %}
+  <div class="tiprow {{ 'laag' if t.zekerheid == 'laag' }}">
+    <span class="rk">{{ t.rang or '' }}</span>
+    <span><b>{{ t.titel }}</b>{% if t.maker %} <span class="muted">· {{ t.maker }}</span>{% endif %}{% if t.jaar %} <span class="muted">({{ t.jaar }})</span>{% endif %}
+      {% if t.zekerheid in ('laag', 'middel') %}{{ onz('grote twijfel over de naam (verhaspelde ondertitels)' if t.zekerheid == 'laag' else 'naam afgeleid uit verhaspelde ondertitels') }}{% endif %}
+      {% if t.waarom %}<span class="why">{{ t.waarom }}{% if t.lijst %} · {{ t.lijst }}{% endif %}</span>{% elif t.lijst %}<span class="why">{{ t.lijst }}</span>{% endif %}</span>
+    <span class="small">{% if wie %}{% if t.king_id %}<a href="/king/{{ t.king_id }}">{{ t.wie }}</a>{% else %}{{ t.wie }}{% endif %}{% if not t.wie_zeker %}{{ onz('wie deze tip gaf, is afgeleid uit de ondertitels') }}{% endif %}{% endif %}
+      {% if bron %}<a class="muted" href="/video/{{ t.video_id }}" title="{{ t.title }}">{{ t.vjaar or 'bron' }}</a>{% endif %}
+      {% if t.start_s is not none %}<a class="tc" href="/video/{{ t.video_id }}?t={{ t.start_s }}" title="Bekijk dit moment{% if t.citaat %}: {{ t.citaat }}{% endif %}">▶</a>{% endif %}</span>
+  </div>
+{% endfor %}
+</div>
+{%- endmacro %}

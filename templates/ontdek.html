@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Ontdek · Gamekings-index{% endblock %}
+{% block body %}
+<section class="head"><div style="display: grid; gap: 4px;"><h1>Ontdek</h1>
+  <p class="muted">Alles wat uit 25 jaar Gamekings is opgediept, naast zoeken, games en kings. Waar iets is afgeleid staat een ?.</p></div></section>
+<section class="panel"><div class="ontdek">
+  {% for href, titel, uitleg, n in tegels %}
+  <a class="tegel" href="{{ href }}"><b>{{ titel }}</b><span class="muted small">{{ uitleg }}</span>{% if n %}<span class="num">{{ n|num }}</span>{% endif %}</a>
+  {% endfor %}
+</div></section>
+{% endblock %}

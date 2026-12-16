@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Consoles · Gamekings-index{% endblock %}
+{% block body %}
+<section>
+  <h1>Consoles en hardware{% if F.get('jaar') %} in {{ F.jaar }}{% endif %}</h1>
+  <p class="muted">Hoe vaak een console of ander apparaat in titels van video's op YouTube en gamekings.tv voorkomt. "Over" telt reviews, unboxings en hands-ons van het apparaat zelf; nieuwsberichten staan apart.</p>
+</section>
+<section class="panel">
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Console</th><th>Fabrikant</th><th class="num">Uit</th><th class="num">Video's</th><th class="num">Over</th><th class="num">Nieuws</th><th>Video's per jaar (gamekings.tv)</th></tr></thead>
+    <tbody>
+    {% set nmax = (rows|first).n if rows else 1 %}
+    {% for p in rows %}{% set py = pj.get(p.id, {}) %}{% set ymax = (py.values()|max) if py else 1 %}
+    <tr>
+      <td><a href="/console/{{ p.id }}">{{ p.name }}</a></td>
+      <td class="muted">{{ p.maker }}</td>
+      <td class="num">{{ p.year }}</td>
+      <td class="num">{{ p.n|num }}</td>
+      <td class="num">{{ p.hoofd or '' }}</td>
+      <td class="num muted">{{ p.nieuws|num if p.nieuws else '' }}</td>
+      <td><div class="spark" style="--cols: {{ jaren|length }};" title="{{ p.name }} per jaar">{% for j in jaren %}{% set n = py.get(j, 0) %}<a href="{{ flink(jaar=j) }}" class="{{ 'on' if F.get('jaar') == j }}" title="{{ j }}: {{ n }}"><i style="height: {{ (100 * n / ymax)|round(0) if n else 0 }}%"></i></a>{% endfor %}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">Jaren in de mini-grafiek: {{ jaren|first }} – {{ jaren|last }}. Elke rij heeft zijn eigen schaal.</p>
+</section>
+{% endblock %}
